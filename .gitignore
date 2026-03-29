@@ -1,0 +1,29 @@
+# ── Node ──
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── Environment variables (NEVER push these) ──
+.env
+.env.local
+.env.production
+
+# ── Uploaded images (user files, not code) ──
+uploads/
+
+# ── OS junk ──
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Editor ──
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ── Logs ──
+logs/
+*.log

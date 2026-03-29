@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Swastik Associates</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231B2A4A' rx='12'/><text y='.9em' font-size='75' x='12'>🕉</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- AUTH CHECK -->
+<script>
+  // Auth guard — uses a temp name to avoid conflict with admin.js top-level `const token`
+  (function() {
+    if (!localStorage.getItem('swastik_token')) window.location.href = 'admin-login.html';
+  })();
+</script>
+
+<div class="admin-layout">
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar-brand">
+      <div class="navbar-brand">
+        <span class="brand-symbol" style="font-size:1.5rem">🕉</span>
+        <div class="brand-text">
+          <span class="brand-name" style="font-size:1rem">SWASTIK ASSOCIATES</span>
+          <span class="brand-tagline">Admin Panel</span>
+        </div>
+      </div>
+    </div>
+    <nav class="admin-nav">
+      <button class="admin-nav-item active" id="navDashboard" onclick="showTab('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </button>
+      <button class="admin-nav-item" id="navAdd" onclick="showTab('add')">
+        <span class="nav-icon">➕</span> Add Property
+      </button>
+      <button class="admin-nav-item" id="navAll" onclick="showTab('all')">
+        <span class="nav-icon">🏘️</span> All Properties
+      </button>
+      <hr style="border-color:rgba(255,255,255,0.08);margin:1rem 0" />
+      <a href="index.html" target="_blank" class="admin-nav-item" style="display:flex;text-decoration:none">
+        <span class="nav-icon">🌐</span> View Website
+      </a>
+      <button class="admin-nav-item" onclick="logout()" style="color:#EF4444">
+        <span class="nav-icon">🚪</span> Logout
+      </button>
+    </nav>
+    <div style="padding:1.25rem 1.5rem;font-size:0.75rem;color:rgba(255,255,255,0.3);border-top:1px solid rgba(255,255,255,0.07)">
+      Logged in as admin
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="admin-main">
+
+    <!-- ── DASHBOARD TAB ── -->
+    <div id="tabDashboard">
+      <div class="admin-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p style="font-size:0.85rem;color:var(--gray);margin-top:0.2rem">Welcome back, Mahendra ji! 🙏</p>
+        </div>
+        <button class="btn btn-gold btn-sm" onclick="showTab('add')">+ Add Property</button>
+      </div>
+      <div class="stats-cards" id="dashStats">
+        <div class="stat-card"><div class="stat-card-number" id="statTotal">—</div><div class="stat-card-label">Total Properties</div></div>
+        <div class="stat-card available"><div class="stat-card-number" id="statAvailable">—</div><div class="stat-card-label">Available</div></div>
+        <div class="stat-card sold"><div class="stat-card-number" id="statSold">—</div><div class="stat-card-label">Sold</div></div>
+        <div class="stat-card rented"><div class="stat-card-number" id="statRented">—</div><div class="stat-card-label">Rented</div></div>
+      </div>
+      <div style="background:white;border-radius:var(--radius-lg);padding:2rem;box-shadow:var(--shadow-sm)">
+        <h3 style="margin-bottom:1rem;font-size:1rem;color:var(--navy)">Quick Actions</h3>
+        <div style="display:flex;gap:1rem;flex-wrap:wrap">
+          <button class="btn btn-gold" onclick="showTab('add')">+ Add New Property</button>
+          <button class="btn btn-navy" onclick="showTab('all')">View All Listings</button>
+          <a href="properties.html" target="_blank" class="btn btn-outline">🌐 View Live Site</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ADD PROPERTY TAB ── -->
+    <div id="tabAdd" style="display:none">
+      <div class="admin-header">
+        <h1>Add New Property</h1>
+        <button class="btn btn-outline btn-sm" onclick="showTab('all')">← Back to Listings</button>
+      </div>
+      <div style="background:white;border-radius:var(--radius-lg);padding:2rem;box-shadow:var(--shadow-sm)">
+        <form id="addPropertyForm" onsubmit="submitProperty(event)">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Property Title *</label>
+              <input type="text" id="pTitle" placeholder="e.g. 3 BHK Apartment in Andheri West" required />
+            </div>
+            <div class="form-group">
+              <label>Price Label *</label>
+              <input type="text" id="pPriceLabel" placeholder="e.g. ₹45 Lakh or ₹12,000/month" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Price (₹ number only) *</label>
+              <input type="number" id="pPrice" placeholder="e.g. 4500000" required />
+            </div>
+            <div class="form-group">
+              <label>Area (sq. ft) *</label>
+              <input type="number" id="pArea" placeholder="e.g. 950" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Locality *</label>
+              <select id="pLocality" required>
+                <option value="">Select Locality</option>
+                <option>Andheri</option><option>Juhu</option><option>Vile Parle</option><option>Santacruz</option><option>Bandra</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Type *</label>
+              <select id="pType" required>
+                <option value="">Select Type</option>
+                <option>Residential</option><option>Commercial</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Category *</label>
+              <select id="pCategory" required>
+                <option value="">Buy or Rent</option>
+                <option>Buy</option><option>Rent</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>BHK / Unit Type *</label>
+              <input type="text" id="pBhk" placeholder="e.g. 2 BHK, Office Space, Showroom" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Furnishing</label>
+              <select id="pFurnishing">
+                <option>Unfurnished</option><option>Semi-Furnished</option><option>Furnished</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="pStatus">
+                <option>Available</option><option>Sold</option><option>Rented</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Description *</label>
+            <textarea id="pDescription" rows="4" placeholder="Describe the property in detail…" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Property Images</label>
+            <div class="upload-zone" id="pUploadZone" onclick="document.getElementById('pImagesInput').click()">
+              <span style="font-size:2.5rem">📸</span>
+              <p style="margin:0.5rem 0 0;font-weight:600;color:var(--navy)">Click to upload images</p>
+              <p style="font-size:0.78rem;color:var(--gray);margin:0.2rem 0 0">JPG, PNG, WebP &bull; Up to 10 files &bull; Max 10 MB each</p>
+              <input type="file" id="pImagesInput" multiple accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none" onchange="previewAddImages(this)" />
+            </div>
+            <div id="pImagePreviews" class="img-preview-grid"></div>
+          </div>
+          <div class="form-group">
+            <label>Amenities (comma-separated)</label>
+            <input type="text" id="pAmenities" placeholder="Lift, Security, Power Backup, Gym, Swimming Pool" />
+          </div>
+          <div style="display:flex;gap:2rem;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap">
+            <label class="toggle-switch">
+              <input type="checkbox" id="pParking" />
+              <span class="toggle-track"></span>
+              <span style="font-size:0.88rem;font-weight:600;color:var(--charcoal)">Parking Available</span>
+            </label>
+            <label class="toggle-switch">
+              <input type="checkbox" id="pFeatured" />
+              <span class="toggle-track"></span>
+              <span style="font-size:0.88rem;font-weight:600;color:var(--charcoal)">⭐ Featured on Homepage</span>
+            </label>
+          </div>
+          <div style="display:flex;gap:1rem">
+            <button type="submit" class="btn btn-gold" id="addSubmitBtn">Add Property</button>
+            <button type="reset" class="btn btn-outline">Reset Form</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ── ALL PROPERTIES TAB ── -->
+    <div id="tabAll" style="display:none">
+      <div class="admin-header">
+        <h1>All Properties</h1>
+        <button class="btn btn-gold btn-sm" onclick="showTab('add')">+ Add New</button>
+      </div>
+      <div style="overflow-x:auto;border-radius:var(--radius-lg)">
+        <table class="admin-table" id="propertiesTable">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>Title</th>
+              <th>Locality</th>
+              <th>Type</th>
+              <th>Category</th>
+              <th>Price</th>
+              <th>Status</th>
+              <th>Featured</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="propertiesTableBody">
+            <tr><td colspan="9" style="text-align:center;padding:3rem;color:var(--gray)">Loading properties…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Property</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="editPropertyForm" onsubmit="updateProperty(event)">
+        <input type="hidden" id="ePropId" />
+        <div class="form-row">
+          <div class="form-group"><label>Title *</label><input type="text" id="eTitle" required /></div>
+          <div class="form-group"><label>Price Label *</label><input type="text" id="ePriceLabel" required /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Price (₹) *</label><input type="number" id="ePrice" required /></div>
+          <div class="form-group"><label>Area (sq.ft) *</label><input type="number" id="eArea" required /></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Locality</label>
+            <select id="eLocality">
+              <option>Andheri</option><option>Juhu</option><option>Vile Parle</option><option>Santacruz</option><option>Bandra</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select id="eType"><option>Residential</option><option>Commercial</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="eCategory"><option>Buy</option><option>Rent</option></select>
+          </div>
+          <div class="form-group">
+            <label>Status</label>
+            <select id="eStatus"><option>Available</option><option>Sold</option><option>Rented</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>BHK / Unit</label><input type="text" id="eBhk" /></div>
+          <div class="form-group">
+            <label>Furnishing</label>
+            <select id="eFurnishing"><option>Unfurnished</option><option>Semi-Furnished</option><option>Furnished</option></select>
+          </div>
+        </div>
+        <div class="form-group"><label>Description</label><textarea id="eDescription" rows="3"></textarea></div>
+        <div class="form-group">
+          <label>Current Images</label>
+          <div id="eCurrentImages" class="img-preview-grid" style="margin-bottom:0.75rem"></div>
+          <div class="upload-zone upload-zone-sm" onclick="document.getElementById('eImagesInput').click()">
+            <span style="font-size:1.6rem">➕</span>
+            <p style="margin:0.3rem 0 0;font-weight:600;font-size:0.85rem;color:var(--navy)">Add more images</p>
+            <input type="file" id="eImagesInput" multiple accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none" onchange="previewEditNewImages(this)" />
+          </div>
+          <div id="eNewImagePreviews" class="img-preview-grid" style="margin-top:0.75rem"></div>
+        </div>
+        <div class="form-group"><label>Amenities (comma-separated)</label><input type="text" id="eAmenities" /></div>
+        <div style="display:flex;gap:2rem;margin-bottom:1.5rem;flex-wrap:wrap">
+          <label class="toggle-switch">
+            <input type="checkbox" id="eParking" />
+            <span class="toggle-track"></span>
+            <span style="font-size:0.88rem;font-weight:600">Parking</span>
+          </label>
+          <label class="toggle-switch">
+            <input type="checkbox" id="eFeatured" />
+            <span class="toggle-track"></span>
+            <span style="font-size:0.88rem;font-weight:600">⭐ Featured</span>
+          </label>
+        </div>
+        <div style="display:flex;gap:1rem">
+          <button type="submit" class="btn btn-gold" id="editSubmitBtn">Save Changes</button>
+          <button type="button" class="btn btn-outline" onclick="closeModal()">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="js/main.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

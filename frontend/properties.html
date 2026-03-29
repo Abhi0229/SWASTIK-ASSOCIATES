@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Properties — Swastik Associates Mumbai | Buy &amp; Rent in Andheri, Juhu</title>
+  <meta name="description"
+    content="Browse all residential and commercial properties for sale and rent in Andheri, Juhu, Vile Parle, Santacruz, and Bandra. Swastik Associates — Mumbai's trusted brokers." />
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231B2A4A' rx='12'/><text y='.9em' font-size='75' x='12'>🕉</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+
+  <!-- NAVBAR -->
+  <nav class="navbar scrolled" id="navbar">
+    <div class="container">
+      <div class="navbar-inner">
+        <a href="index.html" class="navbar-brand">
+          <span class="brand-symbol">🕉</span>
+          <div class="brand-text">
+            <span class="brand-name">SWASTIK ASSOCIATES</span>
+            <span class="brand-tagline">Real Estate Agent· Mumbai</span>
+          </div>
+        </a>
+        <ul class="nav-links" id="navLinks">
+          <li><a href="index.html" class="nav-link">Home</a></li>
+          <li><a href="properties.html" class="nav-link active">Properties</a></li>
+          <li><a href="about.html" class="nav-link">About</a></li>
+          <li><a href="contact.html" class="nav-link">Contact</a></li>
+          <li><a href="contact.html" class="nav-cta">List Your Property</a></li>
+        </ul>
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div class="container page-header-content">
+      <div class="breadcrumb"><a href="index.html">Home</a> <span>›</span> <span>Properties</span></div>
+      <h1>All <span>Properties</span></h1>
+      <p>Browse our complete inventory of verified properties across Mumbai's finest localities.</p>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <section style="padding:3rem 0 5rem">
+    <div class="container">
+
+      <!-- FILTER BAR -->
+      <div class="filter-bar">
+        <div class="filter-field">
+          <label for="fType">Property Type</label>
+          <select id="fType">
+            <option value="">All Types</option>
+            <option value="Residential">Residential</option>
+            <option value="Commercial">Commercial</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="fCategory">Category</label>
+          <select id="fCategory">
+            <option value="">Buy &amp; Rent</option>
+            <option value="Buy">Buy</option>
+            <option value="Rent">Rent</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="fLocality">Locality</label>
+          <select id="fLocality">
+            <option value="">All Localities</option>
+            <option value="Andheri">Andheri</option>
+            <option value="Juhu">Juhu</option>
+            <option value="Vile Parle">Vile Parle</option>
+            <option value="Santacruz">Santacruz</option>
+          </select>
+        </div>
+        <div class="filter-field" style="min-width:200px">
+          <label for="fPrice">Max Price</label>
+          <input type="range" id="fPrice" min="0" max="50000000" step="500000" value="50000000"
+            oninput="updatePriceLabel(this.value)" />
+          <span class="price-label" id="priceLabel">Any Price</span>
+        </div>
+        <button class="btn btn-gold" onclick="applyFilters()">Apply Filters</button>
+        <button class="btn btn-outline" onclick="clearFilters()">Clear</button>
+      </div>
+
+      <!-- RESULT COUNT -->
+      <div
+        style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.75rem;flex-wrap:wrap;gap:0.75rem">
+        <p id="resultCount" style="font-size:0.9rem;color:var(--gray);font-weight:500">Loading properties…</p>
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn btn-sm btn-outline" onclick="setSort('newest')" id="sortNewest"
+            style="font-size:0.78rem">Newest First</button>
+          <button class="btn btn-sm btn-outline" onclick="setSort('price-asc')" id="sortPriceAsc"
+            style="font-size:0.78rem">Price ↑</button>
+          <button class="btn btn-sm btn-outline" onclick="setSort('price-desc')" id="sortPriceDesc"
+            style="font-size:0.78rem">Price ↓</button>
+        </div>
+      </div>
+
+      <!-- GRID -->
+      <div class="properties-grid" id="propertiesGrid">
+        <div class="skeleton-card">
+          <div class="skeleton skeleton-img"></div>
+          <div class="skeleton-body">
+            <div class="skeleton skeleton-line" style="width:70%"></div>
+            <div class="skeleton skeleton-line" style="width:45%"></div>
+            <div class="skeleton skeleton-line" style="width:55%"></div>
+          </div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton skeleton-img"></div>
+          <div class="skeleton-body">
+            <div class="skeleton skeleton-line" style="width:70%"></div>
+            <div class="skeleton skeleton-line" style="width:45%"></div>
+            <div class="skeleton skeleton-line" style="width:55%"></div>
+          </div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton skeleton-img"></div>
+          <div class="skeleton-body">
+            <div class="skeleton skeleton-line" style="width:70%"></div>
+            <div class="skeleton skeleton-line" style="width:45%"></div>
+            <div class="skeleton skeleton-line" style="width:55%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="navbar-brand" style="margin-bottom:1rem">
+            <span class="brand-symbol" style="font-size:1.75rem">🕉</span>
+            <div class="brand-text">
+              <span class="footer-brand-name">SWASTIK ASSOCIATES</span>
+              <span class="brand-tagline">Real Estate · Mumbai</span>
+            </div>
+          </div>
+          <p class="footer-tagline">Your trusted partner for buying, selling, and renting premium properties in Mumbai's
+            finest neighbourhoods.</p>
+        </div>
+        <div>
+          <h4>Quick Links</h4>
+          <ul class="footer-links">
+            <li><a href="index.html">Home</a></li>
+            <li><a href="properties.html">All Properties</a></li>
+            <li><a href="about.html">About Us</a></li>
+            <li><a href="contact.html">Contact Us</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Localities</h4>
+          <ul class="footer-links">
+            <li><a href="?locality=Andheri">Andheri</a></li>
+            <li><a href="?locality=Juhu">Juhu</a></li>
+            <li><a href="?locality=Vile Parle">Vile Parle</a></li>
+            <li><a href="?locality=Santacruz">Santacruz</a></li>
+            <li><a href="?locality=Bandra">Bandra</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <div class="footer-contact-item"><span class="footer-contact-icon">📞</span><span>9892972476 /
+              7977629263</span></div>
+          <div class="footer-contact-item"><span
+              class="footer-contact-icon">📧</span><span>swastikassociates29@gmail.com</span></div>
+          <div class="footer-contact-item"><span class="footer-contact-icon">📍</span><span>Mumbai — Andheri, Juhu,
+              Bandra</span></div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2024 Swastik Associates. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <a href="https://wa.me/917977629263?text=Hello%20Mahendra%20ji!%20I%20am%20looking%20for%20a%20property%20in%20Mumbai."
+    target="_blank" class="whatsapp-float" title="Chat on WhatsApp">
+    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+    </svg>
+  </a>
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/main.js"></script>
+  <script src="js/properties.js"></script>
+  <script>
+    let allProperties = [];
+    let currentSort = 'newest';
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      readURLParams();
+      await fetchAllProperties();
+    });
+
+    function readURLParams() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('category')) document.getElementById('fCategory').value = params.get('category');
+      if (params.get('type')) document.getElementById('fType').value = params.get('type');
+      if (params.get('locality')) document.getElementById('fLocality').value = params.get('locality');
+    }
+
+    async function fetchAllProperties() {
+      try {
+        const res = await fetch('/api/properties');
+        const data = await res.json();
+        if (data.success) {
+          allProperties = data.data;
+        } else {
+          allProperties = getFallbackData();
+        }
+      } catch (e) {
+        allProperties = getFallbackData();
+      }
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const type = document.getElementById('fType').value;
+      const category = document.getElementById('fCategory').value;
+      const locality = document.getElementById('fLocality').value;
+      const maxPrice = parseInt(document.getElementById('fPrice').value);
+
+      let filtered = allProperties.filter(p => {
+        if (type && p.type !== type) return false;
+        if (category && p.category !== category) return false;
+        if (locality && p.locality !== locality) return false;
+        if (p.price > maxPrice) return false;
+        return true;
+      });
+
+      // Sort
+      if (currentSort === 'price-asc') filtered.sort((a, b) => a.price - b.price);
+      if (currentSort === 'price-desc') filtered.sort((a, b) => b.price - a.price);
+
+      renderGrid(filtered);
+      document.getElementById('resultCount').textContent = `Showing ${filtered.length} propert${filtered.length === 1 ? 'y' : 'ies'}`;
+    }
+
+    function clearFilters() {
+      document.getElementById('fType').value = '';
+      document.getElementById('fCategory').value = '';
+      document.getElementById('fLocality').value = '';
+      document.getElementById('fPrice').value = 50000000;
+      document.getElementById('priceLabel').textContent = 'Any Price';
+      applyFilters();
+    }
+
+    function setSort(sort) {
+      currentSort = sort;
+      applyFilters();
+    }
+
+    function updatePriceLabel(value) {
+      const v = parseInt(value);
+      if (v >= 50000000) { document.getElementById('priceLabel').textContent = 'Any Price'; return; }
+      if (v >= 10000000) document.getElementById('priceLabel').textContent = '₹' + (v / 10000000).toFixed(1) + ' Cr';
+      else if (v >= 100000) document.getElementById('priceLabel').textContent = '₹' + (v / 100000).toFixed(0) + ' Lakh';
+      else document.getElementById('priceLabel').textContent = '₹' + v.toLocaleString('en-IN');
+    }
+
+    function renderGrid(properties) {
+      const grid = document.getElementById('propertiesGrid');
+      if (!properties.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏠</div><h3>No properties found</h3><p>Try adjusting your filters to see more listings.</p><button class="btn btn-gold" style="margin-top:1rem" onclick="clearFilters()">Clear Filters</button></div>`;
+        return;
+      }
+      grid.innerHTML = properties.map(p => renderPropertyCard(p)).join('');
+    }
+
+    function getFallbackData() {
+      return [
+        { _id: '1', title: '3 BHK Apartment, Andheri West', priceLabel: '₹95 Lakh', price: 9500000, locality: 'Andheri', type: 'Residential', category: 'Buy', bhk: '3 BHK', area: 1250, status: 'Available', images: ['https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=800&auto=format&fit=crop'], featured: true },
+        { _id: '2', title: 'Premium 2 BHK, Juhu Beach', priceLabel: '₹65,000/month', price: 65000, locality: 'Juhu', type: 'Residential', category: 'Rent', bhk: '2 BHK', area: 900, status: 'Available', images: ['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&auto=format&fit=crop'], featured: true },
+        { _id: '3', title: 'Office Space, Vile Parle East', priceLabel: '₹45,000/month', price: 45000, locality: 'Vile Parle', type: 'Commercial', category: 'Rent', bhk: 'Office Space', area: 800, status: 'Available', images: ['https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop'], featured: true },
+        { _id: '4', title: '1 BHK, Santacruz West', priceLabel: '₹28,000/month', price: 28000, locality: 'Santacruz', type: 'Residential', category: 'Rent', bhk: '1 BHK', area: 550, status: 'Available', images: ['https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop'], featured: false },
+        { _id: '5', title: '4 BHK Penthouse, Bandra West', priceLabel: '₹4.5 Crore', price: 45000000, locality: 'Bandra', type: 'Residential', category: 'Buy', bhk: '4 BHK', area: 2800, status: 'Available', images: ['https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop'], featured: true },
+        { _id: '6', title: 'Commercial Showroom, Andheri Link Road', priceLabel: '₹1.8 Crore', price: 18000000, locality: 'Andheri', type: 'Commercial', category: 'Buy', bhk: 'Showroom', area: 1100, status: 'Available', images: ['https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=800&auto=format&fit=crop'], featured: true },
+      ];
+    }
+  </script>
+</body>
+
+</html>
