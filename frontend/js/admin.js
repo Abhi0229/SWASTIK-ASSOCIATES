@@ -17,6 +17,7 @@ let editKeptImages = []; // images to keep during edit (existing ones not remove
 document.addEventListener('DOMContentLoaded', () => {
   loadStats();
   loadPropertiesTable();
+  loadPendingBadge(); // show red badge if there are pending reviews
 
   const modal = document.getElementById('editModal');
   if (modal) {
@@ -29,10 +30,23 @@ document.addEventListener('DOMContentLoaded', () => {
   setupDragDrop('pUploadZone', 'pImagesInput', 'pImagePreviews');
 });
 
+
 // ── Tab Switching (global) ──
 window.showTab = function(tab) {
-  const tabs   = { dashboard: 'tabDashboard', add: 'tabAdd', all: 'tabAll' };
-  const navIds = { dashboard: 'navDashboard', add: 'navAdd', all: 'navAll' };
+  const tabs   = {
+    dashboard: 'tabDashboard',
+    add:       'tabAdd',
+    all:       'tabAll',
+    reviews:   'tabReviews',
+    settings:  'tabSettings'
+  };
+  const navIds = {
+    dashboard: 'navDashboard',
+    add:       'navAdd',
+    all:       'navAll',
+    reviews:   'navReviews',
+    settings:  'navSettings'
+  };
 
   Object.keys(tabs).forEach(t => {
     const tabEl = document.getElementById(tabs[t]);
@@ -41,7 +55,9 @@ window.showTab = function(tab) {
     if (navEl) navEl.classList.toggle('active', t === tab);
   });
 
-  if (tab === 'all') loadPropertiesTable();
+  if (tab === 'all')      loadPropertiesTable();
+  if (tab === 'reviews')  loadReviews();
+  if (tab === 'settings') loadSettings();
 };
 
 // ── Load Dashboard Stats ──
@@ -470,3 +486,178 @@ function showToast(msg, type = 'success') {
   container.appendChild(toast);
   setTimeout(() => toast.remove(), 4000);
 }
+
+/* ============================================================
+   SITE SETTINGS
+   ============================================================ */
+
+async function loadSettings() {
+  try {
+    const res  = await fetch('/api/settings');
+    const data = await res.json();
+    if (data.success) {
+      const s = data.data;
+      document.getElementById('sPropertiesListed').value = s.propertiesListed;
+      document.getElementById('sYearsExperience').value  = s.yearsExperience;
+      document.getElementById('sHappyClients').value     = s.happyClients;
+      document.getElementById('sPrimeLocalities').value  = s.primeLocalities;
+    }
+  } catch (err) {
+    showToast('❌ Could not load settings.', 'error');
+  }
+}
+
+window.saveSettings = async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('saveSettingsBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  try {
+    const body = {
+      propertiesListed: document.getElementById('sPropertiesListed').value,
+      yearsExperience:  document.getElementById('sYearsExperience').value,
+      happyClients:     document.getElementById('sHappyClients').value,
+      primeLocalities:  document.getElementById('sPrimeLocalities').value,
+    };
+    const res  = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { ...authBearer, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ Settings saved! Homepage stats updated.');
+    } else {
+      showToast('❌ ' + data.message, 'error');
+    }
+  } catch (err) {
+    showToast('❌ Could not save settings.', 'error');
+  }
+  btn.disabled = false;
+  btn.textContent = '💾 Save Settings';
+};
+
+
+/* ============================================================
+   REVIEWS (Client Feedback Moderation)
+   ============================================================ */
+
+// Helper: render a single review card
+function renderReviewCard(r, isPending) {
+  const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+  const initials = r.clientName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const date = new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+
+  return `
+    <div style="display:flex;align-items:flex-start;gap:1rem;padding:1.25rem;border:1px solid var(--gray-light);border-radius:var(--radius);margin-bottom:1rem;background:var(--warm-white)">
+      <div style="width:44px;height:44px;border-radius:50%;background:var(--navy);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.85rem;flex-shrink:0">${initials}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.2rem">
+          <strong style="color:var(--navy)">${r.clientName}</strong>
+          <span style="font-size:0.76rem;color:var(--gray)">${r.location}</span>
+          <span style="color:#f59e0b;font-size:0.85rem">${stars}</span>
+          <span style="font-size:0.73rem;color:var(--gray);margin-left:auto">${date}</span>
+        </div>
+        <p style="font-size:0.87rem;color:var(--charcoal);margin:0;line-height:1.65">"${r.message}"</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:0.5rem;flex-shrink:0">
+        ${isPending ? `<button onclick="approveReview('${r._id}')" class="btn btn-sm" style="background:#dcfce7;color:#16a34a;border:none;padding:0.3rem 0.65rem;white-space:nowrap">✅ Approve</button>` : ''}
+        <button onclick="deleteReview('${r._id}')" class="btn btn-sm" style="background:#fee2e2;color:#dc2626;border:none;padding:0.3rem 0.65rem">🗑 Delete</button>
+      </div>
+    </div>`;
+}
+
+async function loadReviews() {
+  const pendingEl  = document.getElementById('pendingReviewsList');
+  const approvedEl = document.getElementById('approvedReviewsList');
+  const pendingCnt = document.getElementById('pendingCount');
+  const approvedCnt= document.getElementById('approvedCount');
+  if (!pendingEl) return;
+
+  pendingEl.innerHTML  = '<p style="color:var(--gray)">Loading…</p>';
+  approvedEl.innerHTML = '<p style="color:var(--gray)">Loading…</p>';
+
+  try {
+    const res  = await fetch('/api/feedback', { headers: authBearer });
+    const data = await res.json();
+    const all  = data.data || [];
+
+    const pending  = all.filter(r => r.status === 'pending');
+    const approved = all.filter(r => r.status === 'approved');
+
+    // Update counters + badge
+    if (pendingCnt)   pendingCnt.textContent  = pending.length;
+    if (approvedCnt)  approvedCnt.textContent = approved.length;
+    updatePendingBadge(pending.length);
+
+    pendingEl.innerHTML  = pending.length
+      ? pending.map(r => renderReviewCard(r, true)).join('')
+      : '<p style="color:var(--gray);font-style:italic">No pending reviews — all caught up! 🎉</p>';
+
+    approvedEl.innerHTML = approved.length
+      ? approved.map(r => renderReviewCard(r, false)).join('')
+      : '<p style="color:var(--gray);font-style:italic">No approved reviews yet.</p>';
+
+  } catch (err) {
+    pendingEl.innerHTML  = '<p style="color:var(--gray)">Failed to load reviews.</p>';
+    approvedEl.innerHTML = '';
+  }
+}
+
+function updatePendingBadge(count) {
+  const badge = document.getElementById('pendingBadge');
+  if (!badge) return;
+  if (count > 0) {
+    badge.textContent = count;
+    badge.style.display = 'inline';
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+async function loadPendingBadge() {
+  try {
+    const res  = await fetch('/api/feedback', { headers: authBearer });
+    const data = await res.json();
+    const pendingCount = (data.data || []).filter(r => r.status === 'pending').length;
+    updatePendingBadge(pendingCount);
+  } catch {}
+}
+
+window.approveReview = async function(id) {
+  try {
+    const res  = await fetch(`/api/feedback/${id}/approve`, {
+      method: 'PATCH',
+      headers: authBearer
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ Review approved and published on homepage!');
+      await loadReviews();
+    } else {
+      showToast('❌ ' + data.message, 'error');
+    }
+  } catch (err) {
+    showToast('❌ Could not approve review.', 'error');
+  }
+};
+
+window.deleteReview = function(id) {
+  showConfirmDialog('Permanently delete this client review?', async () => {
+    try {
+      const res  = await fetch(`/api/feedback/${id}`, {
+        method: 'DELETE',
+        headers: authBearer
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('🗑️ Review deleted.');
+        await loadReviews();
+      } else {
+        showToast('❌ ' + data.message, 'error');
+      }
+    } catch {
+      showToast('❌ Could not delete.', 'error');
+    }
+  });
+};

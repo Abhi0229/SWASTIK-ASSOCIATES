@@ -1,16 +1,16 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Swastik Associates — Premium Real Estate in Mumbai | Andheri, Juhu, Bandra</title>
+  <title>Swastik Associates</title>
   <meta name="description"
-    content="Swastik Associates is Mumbai's trusted real estate broker. Buy, sell or rent residential and commercial properties in Andheri, Juhu, Vile Parle, Santacruz & Bandra. Call Mahendra Yadav today." />
+    content="Swastik Associates is Mumbai's trusted real estate agent. Buy, sell or rent residential and commercial properties in Andheri, Juhu, Vile Parle, Santacruz & Bandra. Call Mahendra Yadav today." />
   <meta name="keywords"
-    content="real estate Mumbai, property in Andheri, flat in Juhu, buy property Bandra, rent apartment Santacruz, Vile Parle broker, Swastik Associates, Mahendra Yadav" />
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231B2A4A' rx='12'/><text y='.9em' font-size='75' x='12'>🕉</text></svg>" />
+    content="real estate Mumbai, property in Andheri, flat in Juhu, buy property Bandra, rent apartment Santacruz, Vile Parle agent, Swastik Associates, Mahendra Yadav" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='8' fill='%231B2A4A'/><path fill='%23C9A84C' d='M16,2 L24,2 L38,2 L38,10 L24,10 L24,16 L38,16 L38,38 L30,38 L30,24 L24,24 L24,38 L16,38 L2,38 L2,30 L16,30 L16,24 L2,24 L2,2 L10,2 L10,16 L16,16 Z'/></svg>" />
+
   <link rel="stylesheet" href="css/style.css" />
 </head>
 
@@ -21,7 +21,7 @@
     <div class="container">
       <div class="navbar-inner">
         <a href="index.html" class="navbar-brand">
-          <span class="brand-symbol">🕉</span>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" style="flex-shrink:0" aria-label="Swastik"><path fill="#C9A84C" d="M16,2 L24,2 L38,2 L38,10 L24,10 L24,16 L38,16 L38,38 L30,38 L30,24 L24,24 L24,38 L16,38 L2,38 L2,30 L16,30 L16,24 L2,24 L2,2 L10,2 L10,16 L16,16 Z"/></svg>
           <div class="brand-text">
             <span class="brand-name">SWASTIK ASSOCIATES</span>
             <span class="brand-tagline">Real Estate Agent · Mumbai</span>
@@ -32,6 +32,7 @@
           <li><a href="properties.html" class="nav-link">Properties</a></li>
           <li><a href="about.html" class="nav-link">About</a></li>
           <li><a href="contact.html" class="nav-link">Contact</a></li>
+          <li><a href="feedback.html" class="nav-link">Feedback</a></li>
           <li><a href="contact.html" class="nav-cta">List Your Property</a></li>
         </ul>
         <button class="hamburger" id="hamburger" aria-label="Menu">
@@ -53,7 +54,7 @@
         <span class="hero-eyebrow-text">Mumbai's Trusted Real Estate Experts</span>
       </div>
       <h1 class="hero-title">Find Your <em>Dream</em><br />Property in Mumbai</h1>
-      <p class="hero-subtitle">Trusted real estate brokers serving Andheri, Juhu, Vile Parle, Santacruz &amp; Bandra for
+      <p class="hero-subtitle">Trusted real estate agents serving Andheri, Juhu, Vile Parle, Santacruz &amp; Bandra for
         over 15 years. From cozy apartments to premium commercial spaces — we find the right fit for you.</p>
       <div class="search-bar" id="heroSearch">
         <div class="search-field">
@@ -84,21 +85,21 @@
   <!-- STATS BAR -->
   <div class="stats-bar">
     <div class="container">
-      <div class="stats-grid">
+      <div class="stats-grid" id="statsGrid">
         <div class="stat-item fade-up">
-          <span class="stat-number" data-target="500">0</span><span class="stat-number">+</span>
+          <span class="stat-number" id="statPropertiesListed">0</span><span class="stat-number">+</span>
           <p class="stat-label">Properties Listed</p>
         </div>
         <div class="stat-item fade-up fade-up-delay-1">
-          <span class="stat-number" data-target="15">0</span><span class="stat-number">+</span>
+          <span class="stat-number" id="statYearsExperience">0</span><span class="stat-number">+</span>
           <p class="stat-label">Years Experience</p>
         </div>
         <div class="stat-item fade-up fade-up-delay-2">
-          <span class="stat-number" data-target="1000">0</span><span class="stat-number">+</span>
+          <span class="stat-number" id="statHappyClients">0</span><span class="stat-number">+</span>
           <p class="stat-label">Happy Clients</p>
         </div>
         <div class="stat-item fade-up fade-up-delay-3">
-          <span class="stat-number" data-target="5">0</span><span class="stat-number"></span>
+          <span class="stat-number" id="statPrimeLocalities">0</span><span class="stat-number"></span>
           <p class="stat-label">Prime Localities</p>
         </div>
       </div>
@@ -177,7 +178,7 @@
         <div class="service-card fade-up fade-up-delay-3">
           <span class="service-icon">📋</span>
           <h3>Property Consultation</h3>
-          <p>Expert guidance on pricing, neighbourhood insights, and investment opportunities backed by 15+ years of
+          <p>Expert guidance on pricing, neighbourhood insights, and investment opportunities backed by 11+ years of
             experience.</p>
         </div>
       </div>
@@ -212,7 +213,7 @@
         <div class="why-card fade-up fade-up-delay-3">
           <span class="why-icon">🚫</span>
           <h3>Zero Hidden Charges</h3>
-          <p>Complete transparency on brokerage, legal fees, and paperwork. No surprises, ever.</p>
+          <p>Complete transparency on agentage, legal fees, and paperwork. No surprises, ever.</p>
         </div>
       </div>
     </div>
@@ -227,42 +228,11 @@
         <p class="section-subtitle">Real stories from real people who found their perfect property with Swastik
           Associates.</p>
       </div>
-      <div class="testimonials-grid">
-        <div class="testimonial-card fade-up">
+      <div class="testimonials-grid" id="testimonialsGrid">
+        <!-- Loaded dynamically from /api/testimonials -->
+        <div class="testimonial-card" style="opacity:0.4">
           <div class="testimonial-stars">★★★★★</div>
-          <p class="testimonial-text">"Mahendra bhai found us a beautiful 3 BHK in Andheri within just two weeks. The
-            entire process was smooth, transparent, and stress-free. Highly recommend Swastik Associates!"</p>
-          <div class="testimonial-author">
-            <div class="testimonial-avatar">RS</div>
-            <div>
-              <p class="testimonial-name">Ramesh Shah</p>
-              <p class="testimonial-location">Andheri West, Mumbai</p>
-            </div>
-          </div>
-        </div>
-        <div class="testimonial-card fade-up fade-up-delay-1">
-          <div class="testimonial-stars">★★★★★</div>
-          <p class="testimonial-text">"We were looking for an office space in Vile Parle for months. Swastik Associates
-            got us the perfect setup in our budget. Mahendra ji personally handled all the paperwork!"</p>
-          <div class="testimonial-author">
-            <div class="testimonial-avatar">PM</div>
-            <div>
-              <p class="testimonial-name">Priya Mehta</p>
-              <p class="testimonial-location">Vile Parle East, Mumbai</p>
-            </div>
-          </div>
-        </div>
-        <div class="testimonial-card fade-up fade-up-delay-2">
-          <div class="testimonial-stars">★★★★★</div>
-          <p class="testimonial-text">"Sold my flat in Bandra at 8% above asking price thanks to Swastik Associates'
-            market expertise. Zero hidden charges, full transparency. They're simply the best brokers in Mumbai!"</p>
-          <div class="testimonial-author">
-            <div class="testimonial-avatar">AK</div>
-            <div>
-              <p class="testimonial-name">Arjun Kapoor</p>
-              <p class="testimonial-location">Bandra West, Mumbai</p>
-            </div>
-          </div>
+          <p class="testimonial-text">Loading testimonials…</p>
         </div>
       </div>
     </div>
@@ -274,7 +244,7 @@
       <div class="footer-grid">
         <div>
           <div class="navbar-brand" style="margin-bottom:1rem">
-            <span class="brand-symbol" style="font-size:1.75rem">🕉</span>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" style="flex-shrink:0" aria-label="Swastik"><path fill="#C9A84C" d="M16,2 L24,2 L38,2 L38,10 L24,10 L24,16 L38,16 L38,38 L30,38 L30,24 L24,24 L24,38 L16,38 L2,38 L2,30 L16,30 L16,24 L2,24 L2,2 L10,2 L10,16 L16,16 Z"/></svg>
             <div class="brand-text">
               <span class="footer-brand-name">SWASTIK ASSOCIATES</span>
               <span class="brand-tagline">Real Estate Agent · Mumbai</span>
@@ -322,7 +292,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© 2024 Swastik Associates. All rights reserved. | Mahendra Yadav — Licensed Real Estate Broker, Mumbai</p>
+        <p>© 2024 Swastik Associates. All rights reserved. | Mahendra Yadav — Licensed Real Estate Agent, Mumbai</p>
         <p><a href="admin-login.html" style="color:rgba(255,255,255,0.3);font-size:0.78rem">Admin</a></p>
       </div>
     </div>
@@ -343,10 +313,10 @@
   <script src="js/main.js"></script>
   <script src="js/properties.js"></script>
   <script>
-    // Load featured properties on homepage
     document.addEventListener('DOMContentLoaded', () => {
       loadFeaturedProperties();
-      initCounters();
+      loadSiteStats();
+      loadTestimonials();
     });
 
     function handleHeroSearch() {
@@ -360,21 +330,29 @@
       window.location.href = url;
     }
 
-    function initCounters() {
-      const counters = document.querySelectorAll('.stat-number[data-target]');
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            animateCounter(entry.target);
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.5 });
-      counters.forEach(c => observer.observe(c));
+    // ── Site Stats (from /api/settings) ──
+    async function loadSiteStats() {
+      try {
+        const res = await fetch('/api/settings');
+        const data = await res.json();
+        if (data.success) {
+          const s = data.data;
+          animateCounter(document.getElementById('statPropertiesListed'), s.propertiesListed);
+          animateCounter(document.getElementById('statYearsExperience'), s.yearsExperience);
+          animateCounter(document.getElementById('statHappyClients'), s.happyClients);
+          animateCounter(document.getElementById('statPrimeLocalities'), s.primeLocalities);
+        }
+      } catch (e) {
+        // Fallback to hardcoded defaults
+        animateCounter(document.getElementById('statPropertiesListed'), 500);
+        animateCounter(document.getElementById('statYearsExperience'), 15);
+        animateCounter(document.getElementById('statHappyClients'), 1000);
+        animateCounter(document.getElementById('statPrimeLocalities'), 5);
+      }
     }
 
-    function animateCounter(el) {
-      const target = parseInt(el.dataset.target);
+    function animateCounter(el, target) {
+      if (!el || !target) return;
       const duration = 1800;
       const step = target / (duration / 16);
       let current = 0;
@@ -383,6 +361,51 @@
         if (current >= target) { current = target; clearInterval(timer); }
         el.textContent = Math.floor(current);
       }, 16);
+    }
+
+    // ── Testimonials (from approved client feedback) ──
+    async function loadTestimonials() {
+      const grid = document.getElementById('testimonialsGrid');
+      try {
+        const res = await fetch('/api/feedback?status=approved');
+        const data = await res.json();
+        if (data.success && data.data.length > 0) {
+          grid.innerHTML = data.data.map((t, i) => `
+            <div class="testimonial-card fade-up${i > 0 ? ` fade-up-delay-${Math.min(i, 3)}` : ''}">
+              <div class="testimonial-stars">${'★'.repeat(t.rating)}${'☆'.repeat(5 - t.rating)}</div>
+              <p class="testimonial-text">"${t.message}"</p>
+              <div class="testimonial-author">
+                <div class="testimonial-avatar">${t.clientName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}</div>
+                <div>
+                  <p class="testimonial-name">${t.clientName}</p>
+                  <p class="testimonial-location">${t.location}</p>
+                </div>
+              </div>
+            </div>`).join('');
+          if (typeof observeNewFadeElements === 'function') observeNewFadeElements();
+        } else {
+          grid.innerHTML = renderFallbackTestimonials();
+        }
+      } catch (e) {
+        grid.innerHTML = renderFallbackTestimonials();
+      }
+    }
+
+    function renderFallbackTestimonials() {
+      const fallback = [
+        { clientName: 'Ramesh Shah', location: 'Andheri West, Mumbai', initials: 'RS', rating: 5, message: 'Mahendra bhai found us a beautiful 3 BHK in Andheri within just two weeks. The entire process was smooth, transparent, and stress-free. Highly recommend Swastik Associates!' },
+        { clientName: 'Priya Mehta', location: 'Vile Parle East, Mumbai', initials: 'PM', rating: 5, message: 'We were looking for an office space in Vile Parle for months. Swastik Associates got us the perfect setup in our budget. Mahendra ji personally handled all the paperwork!' },
+        { clientName: 'Arjun Kapoor', location: 'Bandra West, Mumbai', initials: 'AK', rating: 5, message: "Sold my flat in Bandra at 8% above asking price thanks to Swastik Associates' market expertise. Zero hidden charges, full transparency. Simply the best!" },
+      ];
+      return fallback.map((t, i) => `
+        <div class="testimonial-card fade-up${i > 0 ? ` fade-up-delay-${i}` : ''}">
+          <div class="testimonial-stars">${'★'.repeat(t.rating)}</div>
+          <p class="testimonial-text">"${t.message}"</p>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar">${t.initials}</div>
+            <div><p class="testimonial-name">${t.clientName}</p><p class="testimonial-location">${t.location}</p></div>
+          </div>
+        </div>`).join('');
     }
 
     async function loadFeaturedProperties() {

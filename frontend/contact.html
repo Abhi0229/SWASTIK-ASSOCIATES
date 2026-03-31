@@ -1,11 +1,11 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Contact Swastik Associates — Real Estate Enquiry Mumbai</title>
   <meta name="description" content="Contact Mahendra Yadav of Swastik Associates for property enquiries in Mumbai. Call 9892972476 or WhatsApp 7977629263. Serving Andheri, Juhu, Vile Parle, Santacruz and Bandra." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%231B2A4A' rx='12'/><text y='.9em' font-size='75' x='12'>🕉</text></svg>" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='8' fill='%231B2A4A'/><path fill='%23C9A84C' d='M16,2 L24,2 L38,2 L38,10 L24,10 L24,16 L38,16 L38,38 L30,38 L30,24 L24,24 L24,38 L16,38 L2,38 L2,30 L16,30 L16,24 L2,24 L2,2 L10,2 L10,16 L16,16 Z'/></svg>" />
   <link rel="stylesheet" href="css/style.css" />
   <style>
     .contact-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 3rem; align-items: start; }
@@ -18,10 +18,10 @@
   <div class="container">
     <div class="navbar-inner">
       <a href="index.html" class="navbar-brand">
-        <span class="brand-symbol">🕉</span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" style="flex-shrink:0" aria-label="Swastik"><path fill="#C9A84C" d="M16,2 L24,2 L38,2 L38,10 L24,10 L24,16 L38,16 L38,38 L30,38 L30,24 L24,24 L24,38 L16,38 L2,38 L2,30 L16,30 L16,24 L2,24 L2,2 L10,2 L10,16 L16,16 Z"/></svg>
         <div class="brand-text">
           <span class="brand-name">SWASTIK ASSOCIATES</span>
-          <span class="brand-tagline">Real Estate Brokers · Mumbai</span>
+          <span class="brand-tagline">Real Estate Agents · Mumbai</span>
         </div>
       </a>
       <ul class="nav-links" id="navLinks">
@@ -29,6 +29,7 @@
         <li><a href="properties.html" class="nav-link">Properties</a></li>
         <li><a href="about.html" class="nav-link">About</a></li>
         <li><a href="contact.html" class="nav-link active">Contact</a></li>
+        <li><a href="feedback.html" class="nav-link">Feedback</a></li>
         <li><a href="contact.html" class="nav-cta">List Your Property</a></li>
       </ul>
       <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
@@ -142,13 +143,25 @@
   </div>
 </section>
 
+<!-- FEEDBACK CTA -->
+<section style="background:linear-gradient(135deg,var(--navy),#243557);padding:3.5rem 0;text-align:center">
+  <div class="container" style="max-width:640px">
+    <div class="fade-up">
+      <div style="font-size:2.5rem;margin-bottom:0.75rem">⭐</div>
+      <h2 class="section-title" style="color:white;font-size:1.6rem">Happy with Our Service?</h2>
+      <p style="color:rgba(255,255,255,0.7);font-size:0.92rem;margin:0.5rem 0 1.75rem">Share your experience and help other clients discover Swastik Associates!</p>
+      <a href="feedback.html" class="btn btn-gold btn-lg">Leave a Review ⭐</a>
+    </div>
+  </div>
+</section>
+
 <footer class="footer">
   <div class="container">
     <div class="footer-grid">
       <div>
         <div class="navbar-brand" style="margin-bottom:1rem">
-          <span class="brand-symbol" style="font-size:1.75rem">🕉</span>
-          <div class="brand-text"><span class="footer-brand-name">SWASTIK ASSOCIATES</span><span class="brand-tagline">Real Estate Brokers · Mumbai</span></div>
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" style="flex-shrink:0" aria-label="Swastik"><path fill="#C9A84C" d="M16,2 L24,2 L38,2 L38,10 L24,10 L24,16 L38,16 L38,38 L30,38 L30,24 L24,24 L24,38 L16,38 L2,38 L2,30 L16,30 L16,24 L2,24 L2,2 L10,2 L10,16 L16,16 Z"/></svg>
+          <div class="brand-text"><span class="footer-brand-name">SWASTIK ASSOCIATES</span><span class="brand-tagline">Real Estate Agents · Mumbai</span></div>
         </div>
         <p class="footer-tagline">Your trusted partner for buying, selling, and renting premium properties in Mumbai.</p>
       </div>
@@ -172,7 +185,6 @@
     const btn = document.getElementById('contactSubmitBtn');
     btn.disabled = true;
     btn.textContent = 'Sending…';
-
     const body = {
       name:         document.getElementById('cName').value,
       phone:        document.getElementById('cPhone').value,
@@ -180,7 +192,6 @@
       interestedIn: document.getElementById('cInterest').value,
       message:      document.getElementById('cMessage').value
     };
-
     try {
       const res = await fetch('/api/enquiry', {
         method: 'POST',
@@ -195,10 +206,10 @@
       window.open(`https://wa.me/917977629263?text=${encodeURIComponent(msg)}`, '_blank');
       showToast('✅ Message sent via WhatsApp!', 'success');
     }
-
     btn.disabled = false;
     btn.textContent = 'Send Enquiry 🚀';
   }
 </script>
 </body>
 </html>
+
