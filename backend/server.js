@@ -13,10 +13,10 @@ app.use(express.urlencoded({ extended: true }));
 // Serve frontend static files
 const path = require('path');
 const fs   = require('fs');
-app.use(express.static(path.join(__dirname, '../frontend')));
+app.use(express.static(path.join(process.cwd(), 'frontend')));
 
 // Ensure uploads folder exists and serve it publicly
-const uploadsDir = path.join(__dirname, '../uploads');
+const uploadsDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 app.use('/uploads', express.static(uploadsDir));
 
