@@ -1231,25 +1231,21 @@ input[type="range"]::-webkit-slider-thumb {
 
 .profile-img-wrap {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .profile-img {
-  width: 100%;
-  aspect-ratio: 1;
+  width: 280px;
+  height: 280px;
   object-fit: cover;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-xl);
+  border-radius: 50%;
+  box-shadow: 0 0 0 5px var(--gold), 0 8px 40px rgba(0,0,0,0.18);
 }
 
 .profile-img-wrap::before {
-  content: '';
-  position: absolute;
-  top: -20px; right: -20px;
-  width: 70%;
-  height: 70%;
-  border: 3px solid var(--gold);
-  border-radius: var(--radius-xl);
-  z-index: -1;
+  display: none;
 }
 
 .profile-tag {

@@ -24,10 +24,8 @@ app.use('/uploads', express.static(uploadsDir));
 app.use('/api/properties',   require('./routes/properties'));
 app.use('/api/auth',         require('./routes/auth'));
 app.use('/api/settings',     require('./routes/settings'));
-app.use('/api/testimonials', require('./routes/testimonials'));
 app.use('/api/feedback',     require('./routes/feedback'));
-
-
+app.use('/api/about',        require('./routes/about'));
 
 // Enquiry Route
 const Enquiry = require('./models/Enquiry');

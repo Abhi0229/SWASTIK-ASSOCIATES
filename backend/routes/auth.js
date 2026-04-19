@@ -3,7 +3,7 @@ const router = express.Router();
 const jwt = require('jsonwebtoken');
 
 // In production, store hashed passwords. For this app, hardcoded admin.
-const ADMIN_USER = { username: 'swastik_admin', password: 'Mahendra@2024' };
+const ADMIN_USER = { username: 'Mahendra', password: 'Abhi@2912' };
 
 router.post('/login', (req, res) => {
   const { username, password } = req.body;

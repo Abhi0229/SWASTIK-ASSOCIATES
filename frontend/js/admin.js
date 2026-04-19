@@ -38,6 +38,7 @@ window.showTab = function(tab) {
     add:       'tabAdd',
     all:       'tabAll',
     reviews:   'tabReviews',
+    about:     'tabAbout',
     settings:  'tabSettings'
   };
   const navIds = {
@@ -45,6 +46,7 @@ window.showTab = function(tab) {
     add:       'navAdd',
     all:       'navAll',
     reviews:   'navReviews',
+    about:     'navAbout',
     settings:  'navSettings'
   };
 
@@ -57,6 +59,7 @@ window.showTab = function(tab) {
 
   if (tab === 'all')      loadPropertiesTable();
   if (tab === 'reviews')  loadReviews();
+  if (tab === 'about')    loadAboutProfile();
   if (tab === 'settings') loadSettings();
 };
 
@@ -660,4 +663,150 @@ window.deleteReview = function(id) {
       showToast('❌ Could not delete.', 'error');
     }
   });
+};
+
+// ════════════════════════════════════════
+// ── ABOUT PAGE FUNCTIONS ─────────────────
+// ════════════════════════════════════════
+
+const DUMMY_PHOTO = 'https://ui-avatars.com/api/?name=Mahendra+Yadav&size=400&background=1B2A4A&color=C9A84C&bold=true&font-size=0.35';
+
+// Load current about profile into the form
+async function loadAboutProfile() {
+  try {
+    const res  = await fetch('/api/about');
+    const data = await res.json();
+    if (!data.success) return;
+    const p = data.data;
+    document.getElementById('aName').value  = p.name  || '';
+    document.getElementById('aTag').value   = p.tag   || '';
+    document.getElementById('aRole').value  = p.role  || '';
+    
+    // Consolidate old bio fields if bio is empty (migration)
+    if (!p.bio && (p.bio1 || p.bio2 || p.bio3)) {
+      document.getElementById('aBio').value = [p.bio1, p.bio2, p.bio3].filter(b => b).join('\n\n');
+    } else {
+      document.getElementById('aBio').value = p.bio || '';
+    }
+    document.getElementById('aboutPhotoPreview').src = p.photoUrl || DUMMY_PHOTO;
+  } catch (e) {
+    showToast('❌ Could not load about profile.', 'error');
+  }
+}
+
+// Save text fields
+window.saveAboutProfile = async function(e) {
+  e.preventDefault();
+  const btn = document.getElementById('saveAboutBtn');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    const body = {
+      name: document.getElementById('aName').value.trim(),
+      tag:  document.getElementById('aTag').value.trim(),
+      role: document.getElementById('aRole').value.trim(),
+      bio:  document.getElementById('aBio').value.trim()
+    };
+    const res  = await fetch('/api/about', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('swastik_token') },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (data.success) showToast('✅ About profile saved!', 'success');
+    else showToast('❌ ' + data.message, 'error');
+  } catch {
+    showToast('❌ Save failed.', 'error');
+  }
+  btn.disabled = false; btn.textContent = '💾 Save Profile';
+};
+
+// ── Photo Crop Logic ──
+let _cropImg    = null;   // raw Image object
+let _cropBlob   = null;   // original file blob
+
+window.handleAboutPhotoSelect = function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { showToast('❌ File must be under 5 MB', 'error'); return; }
+  _cropBlob = file;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    _cropImg = new Image();
+    _cropImg.onload = () => {
+      document.getElementById('cropZoom').value = '1';
+      document.getElementById('cropX').value    = '0';
+      document.getElementById('cropY').value    = '0';
+      document.getElementById('cropControls').style.display = 'block';
+      document.getElementById('selectPhotoBtn').style.display = 'none';
+      updateCrop();
+    };
+    _cropImg.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';  // allow re-selecting same file
+};
+
+window.updateCrop = function() {
+  if (!_cropImg) return;
+  const canvas = document.getElementById('cropCanvas');
+  const SIZE   = 160;
+  canvas.width  = SIZE;
+  canvas.height = SIZE;
+  const ctx  = canvas.getContext('2d');
+  const zoom = parseFloat(document.getElementById('cropZoom').value);
+  const offsetX = parseFloat(document.getElementById('cropX').value);
+  const offsetY = parseFloat(document.getElementById('cropY').value);
+
+  // Draw circular clip
+  ctx.clearRect(0, 0, SIZE, SIZE);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(SIZE / 2, SIZE / 2, SIZE / 2, 0, Math.PI * 2);
+  ctx.clip();
+
+  const scale = Math.min(SIZE / _cropImg.width, SIZE / _cropImg.height) * zoom;
+  const drawW = _cropImg.width  * scale;
+  const drawH = _cropImg.height * scale;
+  const x     = (SIZE - drawW) / 2 + offsetX;
+  const y     = (SIZE - drawH) / 2 + offsetY;
+  ctx.drawImage(_cropImg, x, y, drawW, drawH);
+  ctx.restore();
+
+  // Update circle preview simultaneously
+  document.getElementById('aboutPhotoPreview').src = canvas.toDataURL('image/jpeg', 0.92);
+};
+
+window.uploadCroppedPhoto = async function() {
+  const canvas = document.getElementById('cropCanvas');
+  const btn    = document.getElementById('uploadPhotoBtn');
+  btn.disabled = true; btn.textContent = 'Uploading…';
+
+  canvas.toBlob(async blob => {
+    const formData = new FormData();
+    formData.append('photo', blob, 'profile.jpg');
+    try {
+      const res  = await fetch('/api/about/photo', {
+        method:  'POST',
+        headers: { 'Authorization': 'Bearer ' + localStorage.getItem('swastik_token') },
+        body:    formData
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('✅ Photo uploaded!', 'success');
+        document.getElementById('aboutPhotoPreview').src = data.photoUrl + '?t=' + Date.now();
+        cancelCrop();
+      } else {
+        showToast('❌ ' + data.message, 'error');
+      }
+    } catch {
+      showToast('❌ Upload failed.', 'error');
+    }
+    btn.disabled = false; btn.textContent = 'Upload Photo ✓';
+  }, 'image/jpeg', 0.92);
+};
+
+window.cancelCrop = function() {
+  _cropImg = null; _cropBlob = null;
+  document.getElementById('cropControls').style.display = 'none';
+  document.getElementById('selectPhotoBtn').style.display = '';
 };
