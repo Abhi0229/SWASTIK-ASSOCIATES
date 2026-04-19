@@ -53,16 +53,30 @@ app.get('*', (req, res) => {
 });
 
 // Connect to MongoDB and start server
-const PORT = process.env.PORT || 5000;
-mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log('✅ Connected to MongoDB Atlas');
-    app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
-  })
-  .catch((err) => {
-    console.error('❌ MongoDB connection error:', err.message);
-    console.log('⚠️  Please update MONGODB_URI in your .env file');
-    // Still start server for frontend serving if DB fails
-    app.listen(PORT, () => console.log(`🚀 Server running (without DB) on http://localhost:${PORT}`));
-  });
+const startServer = () => {
+  const PORT = process.env.PORT || 5000;
+  mongoose
+    .connect(process.env.MONGODB_URI)
+    .then(() => {
+      console.log('✅ Connected to MongoDB Atlas');
+      if (process.env.NODE_ENV !== 'production') {
+        app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+      }
+    })
+    .catch((err) => {
+      console.error('❌ MongoDB connection error:', err.message);
+      if (process.env.NODE_ENV !== 'production') {
+        app.listen(PORT, () => console.log(`🚀 Server running (without DB) on http://localhost:${PORT}`));
+      }
+    });
+};
+
+if (process.env.NODE_ENV !== 'production') {
+  startServer();
+} else {
+  // In production (Vercel), we just need to ensure DB connect is initiated or handled by middleware
+  // For simplicity, we'll let Vercel handle the function execution and just export the app
+  mongoose.connect(process.env.MONGODB_URI).then(() => console.log('✅ Atlas Connected (Production)')).catch(e => console.error(e));
+}
+
+module.exports = app;
