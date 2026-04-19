@@ -13,7 +13,7 @@ app.use(express.urlencoded({ extended: true }));
 // Serve frontend static files
 const path = require('path');
 const fs   = require('fs');
-app.use(express.static(path.join(process.cwd(), 'frontend')));
+app.use(express.static(path.join(process.cwd(), 'public')));
 
 // Ensure uploads folder exists and serve it publicly
 const uploadsDir = path.join(process.cwd(), 'uploads');
