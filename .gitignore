@@ -4,12 +4,13 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# ── Environment variables (NEVER push these) ──
+# ── Environment variables (NEVER push real secrets) ──
 .env
-.env.local
-.env.production
+.env.*
+!.env.example
 
-# ── Uploaded images (user files, not code) ──
+# ── Backups & temporary uploads ──
+backups/
 uploads/
 
 # ── OS junk ──

@@ -1,5 +1,14 @@
+const path = require('path');
+const fs = require('fs');
+const dotenv = require('dotenv');
+
+const backendEnv = path.join(__dirname, 'backend/.env');
+const rootEnv = path.join(__dirname, '.env');
+if (fs.existsSync(backendEnv)) dotenv.config({ path: backendEnv });
+else if (fs.existsSync(rootEnv)) dotenv.config({ path: rootEnv });
+else dotenv.config();
+
 const mongoose = require('mongoose');
-require('dotenv').config({ path: './backend/.env' });
 const AboutProfile = require('./backend/models/AboutProfile');
 
 async function check() {

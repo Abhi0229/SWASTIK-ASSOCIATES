@@ -1,4 +1,13 @@
-require('dotenv').config();
+const path = require('path');
+const fs = require('fs');
+const dotenv = require('dotenv');
+
+const backendEnv = path.join(__dirname, '.env');
+const rootEnv = path.resolve(__dirname, '../.env');
+if (fs.existsSync(backendEnv)) dotenv.config({ path: backendEnv });
+else if (fs.existsSync(rootEnv)) dotenv.config({ path: rootEnv });
+else dotenv.config();
+
 const mongoose = require('mongoose');
 const Property = require('./models/Property');
 
@@ -128,15 +137,33 @@ const seedProperties = [
 ];
 
 async function seed() {
+  const force = process.argv.includes('--force');
+
+  if (process.env.NODE_ENV === 'production' && !force) {
+    console.error('❌ WARNING: Refusing to run seed.js when NODE_ENV=production. Pass --force to override.');
+    process.exit(1);
+  }
+
   try {
     await mongoose.connect(process.env.MONGODB_URI);
     console.log('✅ Connected to MongoDB');
-    await Property.deleteMany({});
-    console.log('🗑️  Cleared existing properties');
+
+    const existingCount = await Property.countDocuments();
+    if (existingCount > 0 && !force) {
+      console.error(`❌ WARNING: Properties collection already contains ${existingCount} document(s). Pass --force to clear and re-seed.`);
+      await mongoose.connection.close();
+      process.exit(1);
+    }
+
+    if (existingCount > 0 && force) {
+      console.warn(`⚠️  --force passed: deleting ${existingCount} existing properties...`);
+      await Property.deleteMany({});
+    }
+
     const inserted = await Property.insertMany(seedProperties);
     console.log(`🌱 Seeded ${inserted.length} properties successfully!`);
     inserted.forEach(p => console.log(`   → [${p.featured ? '⭐ Featured' : '  Regular'}] ${p.title}`));
-    mongoose.connection.close();
+    await mongoose.connection.close();
     console.log('✅ Done! Your database is ready.');
   } catch (err) {
     console.error('❌ Seed error:', err.message);

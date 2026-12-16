@@ -1,0 +1,234 @@
+/* ============================================================
+   property-detail.js — Property Detail Page Controller
+   ============================================================ */
+
+(function () {
+  let property = null;
+  let currentImageIndex = 0;
+  const formLoadedAt = Date.now();
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const id = new URLSearchParams(window.location.search).get('id');
+    if (!id) {
+      window.location.href = 'properties.html';
+      return;
+    }
+    await loadProperty(id);
+  });
+
+  async function loadProperty(id) {
+    try {
+      const res = await fetch(`/api/properties/${encodeURIComponent(id)}`);
+      const data = await res.json();
+      property = data.success ? data.data : getFallbackProperty(id);
+    } catch (e) {
+      property = getFallbackProperty(id);
+    }
+    renderDetail();
+  }
+
+  function renderDetail() {
+    const p = property;
+    document.getElementById('pageTitle').textContent = `${p.title} — Swastik Associates`;
+    document.getElementById('headerTitle').textContent = p.title;
+    document.getElementById('breadcrumbTitle').textContent = p.title.length > 40 ? p.title.substring(0, 40) + '…' : p.title;
+
+    const images = (p.images && p.images.length) ? p.images : [FALLBACK_PROPERTY_IMG];
+    const statusColors = { Available: 'badge-available', Sold: 'badge-sold', Rented: 'badge-rented' };
+    const whatsappHref = `https://wa.me/917977629263?text=${encodeURIComponent(`Hi Mahendra ji, I'm interested in ${p.title}`)}`;
+
+    document.getElementById('detailGrid').innerHTML = `
+      <div>
+        <div class="gallery-main" id="galleryMain">
+          <img id="mainImg" src="${escapeHtml(getPropertyImageUrl(images[0], 'auto=format&fit=crop&w=1200&q=85'))}" alt="${escapeHtml(p.title)}" data-fallback="property" />
+          ${images.length > 1 ? `
+          <button type="button" class="gallery-nav prev" id="galleryPrevBtn">&#8592;</button>
+          <button type="button" class="gallery-nav next" id="galleryNextBtn">&#8594;</button>` : ''}
+        </div>
+        ${images.length > 1 ? `
+        <div class="gallery-thumbs" id="galleryThumbs">
+          ${images.map((img, i) => `
+            <div class="gallery-thumb ${i === 0 ? 'active' : ''}" data-thumb-index="${i}" id="thumb-${i}">
+              <img src="${escapeHtml(getPropertyImageUrl(img, 'auto=format&fit=crop&w=200&h=150'))}" alt="View ${i + 1}" data-fallback="property" />
+            </div>`).join('')}
+        </div>` : ''}
+
+        <div style="margin-top:2rem">
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.75rem">
+            <span class="badge ${statusColors[p.status] || 'badge-available'}">${escapeHtml(p.status)}</span>
+            <span class="badge badge-${escapeHtml((p.type || '').toLowerCase())}">${escapeHtml(p.type)}</span>
+            <span class="badge badge-${escapeHtml((p.category || '').toLowerCase())}">${escapeHtml(p.category)}</span>
+          </div>
+          <h2 style="font-size:1.5rem;color:var(--navy);margin-bottom:0.5rem">${escapeHtml(p.title)}</h2>
+          <span class="detail-locality">📍 ${escapeHtml(p.locality)}, Mumbai</span>
+          <div class="detail-price">${escapeHtml(p.priceLabel)}</div>
+
+          <div class="specs-grid" style="margin-top:1.5rem">
+            <div class="spec-item"><span class="spec-label">Area</span><span class="spec-value">${escapeHtml(p.area)} sq.ft</span></div>
+            <div class="spec-item"><span class="spec-label">Type</span><span class="spec-value">${escapeHtml(p.bhk)}</span></div>
+            <div class="spec-item"><span class="spec-label">Furnishing</span><span class="spec-value">${escapeHtml(p.furnishing || 'N/A')}</span></div>
+            <div class="spec-item"><span class="spec-label">Parking</span><span class="spec-value">${p.parking ? '✅ Yes' : '❌ No'}</span></div>
+            <div class="spec-item"><span class="spec-label">Category</span><span class="spec-value">${escapeHtml(p.category)}</span></div>
+            <div class="spec-item"><span class="spec-label">Status</span><span class="spec-value">${escapeHtml(p.status)}</span></div>
+          </div>
+
+          <div class="detail-section" style="margin-top:2rem">
+            <h3>Description</h3>
+            <p style="font-size:0.95rem;color:var(--charcoal);line-height:1.8">${escapeHtml(p.description || 'No description available.')}</p>
+          </div>
+
+          ${p.amenities && p.amenities.length ? `
+          <div class="detail-section">
+            <h3>Amenities</h3>
+            <div class="amenities-list">
+              ${p.amenities.map(a => `<span class="amenity-pill">✓ ${escapeHtml(a)}</span>`).join('')}
+            </div>
+          </div>` : ''}
+        </div>
+      </div>
+
+      <div class="detail-sidebar">
+        <div class="enquiry-card">
+          <h3>📩 Send Enquiry</h3>
+          <p style="font-size:0.83rem;color:var(--gray);margin-bottom:1.25rem">Mahendra Yadav will contact you within a few hours.</p>
+          <form id="enquiryForm">
+            <input type="text" id="enqWebsite" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <div class="form-group">
+              <label for="enqName">Your Name *</label>
+              <input type="text" id="enqName" placeholder="Ramesh Shah" maxlength="100" required />
+            </div>
+            <div class="form-group">
+              <label for="enqPhone">Phone Number *</label>
+              <input type="tel" id="enqPhone" placeholder="9876543210" maxlength="20" required />
+            </div>
+            <div class="form-group">
+              <label for="enqEmail">Email Address</label>
+              <input type="email" id="enqEmail" placeholder="you@example.com" maxlength="150" />
+            </div>
+            <div class="form-group">
+              <label for="enqInterest">I'm Interested In</label>
+              <select id="enqInterest">
+                <option value="Buying">Buying</option>
+                <option value="Renting">Renting</option>
+                <option value="General Inquiry">General Inquiry</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="enqMessage">Message</label>
+              <textarea id="enqMessage" rows="3" maxlength="2000" placeholder="I'm interested in this property…"></textarea>
+            </div>
+            <button type="submit" class="btn btn-gold btn-full">Send Enquiry 🚀</button>
+          </form>
+        </div>
+
+        <div style="margin-top:1.25rem;background:white;border-radius:var(--radius-lg);padding:1.5rem;box-shadow:var(--shadow-sm);text-align:center;border:1px solid rgba(27,42,74,0.07)">
+          <p style="font-size:0.85rem;color:var(--gray);margin-bottom:0.75rem">Or reach us directly</p>
+          <a href="${escapeHtml(whatsappHref)}" target="_blank" class="btn btn-full" style="background:#25D366;color:white;margin-bottom:0.75rem">
+            💬 Chat on WhatsApp
+          </a>
+          <a href="tel:9892972476" class="btn btn-outline btn-full btn-sm">📞 Call 9892972476</a>
+        </div>
+      </div>
+    `;
+
+    const prevBtn = document.getElementById('galleryPrevBtn');
+    const nextBtn = document.getElementById('galleryNextBtn');
+    const thumbs = document.getElementById('galleryThumbs');
+    const form = document.getElementById('enquiryForm');
+
+    if (prevBtn) prevBtn.addEventListener('click', () => changeImage(-1));
+    if (nextBtn) nextBtn.addEventListener('click', () => changeImage(1));
+    if (thumbs) {
+      thumbs.addEventListener('click', (e) => {
+        const thumb = e.target.closest('[data-thumb-index]');
+        if (thumb) goToImage(Number(thumb.dataset.thumbIndex));
+      });
+    }
+    if (form) form.addEventListener('submit', submitEnquiry);
+  }
+
+  function changeImage(dir) {
+    const images = property.images;
+    if (!images || !images.length) return;
+    currentImageIndex = (currentImageIndex + dir + images.length) % images.length;
+    goToImage(currentImageIndex);
+  }
+
+  function goToImage(index) {
+    currentImageIndex = index;
+    const images = property.images;
+    const src = getPropertyImageUrl(images[index], 'auto=format&fit=crop&w=1200&q=85');
+    const mainImg = document.getElementById('mainImg');
+    if (mainImg) {
+      mainImg.style.opacity = '0';
+      setTimeout(() => {
+        mainImg.dataset.fallbackApplied = '0';
+        mainImg.src = src;
+        mainImg.style.opacity = '1';
+      }, 200);
+    }
+    document.querySelectorAll('.gallery-thumb').forEach((el, i) => {
+      el.classList.toggle('active', i === index);
+    });
+  }
+
+  async function submitEnquiry(e) {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+
+    const propertyId = property && /^[a-f0-9]{24}$/i.test(String(property._id || '')) ? property._id : '';
+    const propertyTitle = property ? property.title : 'a property';
+
+    const body = {
+      name: document.getElementById('enqName').value,
+      phone: document.getElementById('enqPhone').value,
+      email: document.getElementById('enqEmail').value,
+      interestedIn: document.getElementById('enqInterest').value,
+      message: document.getElementById('enqMessage').value,
+      website: document.getElementById('enqWebsite').value,
+      _formLoadedAt: formLoadedAt
+    };
+    if (propertyId) body.propertyId = propertyId;
+
+    try {
+      const res = await fetch('/api/enquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        showToast('✅ Enquiry sent! Mahendra will contact you soon.', 'success');
+        e.target.reset();
+      } else {
+        showToast('❌ ' + (data.message || 'Could not submit enquiry.'), 'error');
+      }
+    } catch (err) {
+      const msg = `Hello Mahendra ji! I am interested in: ${propertyTitle}.\nName: ${body.name}\nPhone: ${body.phone}\nMessage: ${body.message}`;
+      window.open(`https://wa.me/917977629263?text=${encodeURIComponent(msg)}`, '_blank');
+      showToast('✅ Enquiry opened in WhatsApp!', 'success');
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Send Enquiry 🚀';
+  }
+
+  function getFallbackProperty(id) {
+    return {
+      _id: id,
+      title: '3 BHK Spacious Apartment in Andheri West',
+      description: 'A beautifully designed 3 BHK apartment in the heart of Andheri West. This premium residence offers an open floor plan with abundant natural light, modern kitchen with granite countertops, and stunning city views.',
+      price: 9500000, priceLabel: '₹95 Lakh',
+      locality: 'Andheri', type: 'Residential', category: 'Buy',
+      bhk: '3 BHK', area: 1250, furnishing: 'Semi-Furnished', parking: true,
+      amenities: ['Lift', 'Security', 'Power Backup', 'Gym', 'Swimming Pool'],
+      images: [
+        'https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=800',
+        'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
+      ],
+      status: 'Available', featured: true
+    };
+  }
+})();

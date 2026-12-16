@@ -1,72 +1,47 @@
-const express  = require('express');
-const router   = express.Router();
-const jwt      = require('jsonwebtoken');
-const multer   = require('multer');
-const path     = require('path');
-const fs       = require('fs');
+const express = require('express');
+const router = express.Router();
+const mongoose = require('mongoose');
 const Property = require('../models/Property');
+const { authMiddleware } = require('../middleware/auth');
+const { createImageUpload, deleteUploadedFile } = require('../middleware/upload');
+const { validatePropertyCreate, validatePropertyUpdate, isSafeImageUrl } = require('../middleware/validate');
 
-// ── Uploads Directory ──
-const uploadsDir = path.join(__dirname, '../../uploads');
-if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+const upload = createImageUpload('property', 10 * 1024 * 1024);
 
-// ── Multer Storage ──
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadsDir),
-  filename: (req, file, cb) => {
-    const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, 'property-' + unique + path.extname(file.originalname).toLowerCase());
+const ALLOWED_FIELDS = [
+  'title', 'description', 'price', 'priceLabel', 'locality',
+  'type', 'category', 'bhk', 'area', 'furnishing',
+  'parking', 'amenities', 'status', 'featured'
+];
+
+function buildPropertyPayload(body) {
+  const out = {};
+  for (const key of ALLOWED_FIELDS) {
+    if (body[key] !== undefined) out[key] = body[key];
   }
-});
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10 MB per file
-  fileFilter: (req, file, cb) => {
-    const ok = /jpeg|jpg|png|webp/.test(path.extname(file.originalname).toLowerCase());
-    if (ok) cb(null, true);
-    else cb(new Error('Only JPG, PNG, WebP images are allowed'));
+  if (out.price !== undefined) out.price = Number(out.price) || 0;
+  if (out.area !== undefined) out.area = Number(out.area) || 0;
+  if (out.parking !== undefined) out.parking = out.parking === true || out.parking === 'true';
+  if (out.featured !== undefined) out.featured = out.featured === true || out.featured === 'true';
+  if (out.amenities !== undefined) {
+    if (typeof out.amenities === 'string') {
+      out.amenities = out.amenities.split(',').map(s => s.trim()).filter(Boolean).slice(0, 50);
+    } else if (Array.isArray(out.amenities)) {
+      out.amenities = out.amenities.map(s => String(s).trim()).filter(Boolean).slice(0, 50);
+    }
   }
-});
-
-// ── JWT Auth Middleware ──
-const authMiddleware = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer '))
-    return res.status(401).json({ success: false, message: 'No token provided' });
-
-  const token = authHeader.split(' ')[1];
-  try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
-  } catch (err) {
-    return res.status(401).json({ success: false, message: 'Invalid or expired token' });
-  }
-};
-
-// ── Helper: coerce FormData strings to correct types ──
-function coerceBody(body) {
-  const out = { ...body };
-  if (out.price     !== undefined) out.price    = Number(out.price)   || 0;
-  if (out.area      !== undefined) out.area     = Number(out.area)    || 0;
-  if (out.parking   !== undefined) out.parking  = out.parking  === 'true';
-  if (out.featured  !== undefined) out.featured = out.featured === 'true';
-  if (out.amenities !== undefined && typeof out.amenities === 'string') {
-    out.amenities = out.amenities.split(',').map(s => s.trim()).filter(Boolean);
-  }
-  delete out.existingImages; // handled separately
   return out;
 }
 
-// ── GET /api/properties ──
+// GET /api/properties
 router.get('/', async (req, res) => {
   try {
     const filter = {};
-    if (req.query.type)     filter.type     = req.query.type;
-    if (req.query.category) filter.category = req.query.category;
-    if (req.query.locality) filter.locality = req.query.locality;
-    if (req.query.featured) filter.featured = req.query.featured === 'true';
-    if (req.query.status)   filter.status   = req.query.status;
+    if (req.query.type) filter.type = String(req.query.type);
+    if (req.query.category) filter.category = String(req.query.category);
+    if (req.query.locality) filter.locality = String(req.query.locality);
+    if (req.query.featured !== undefined) filter.featured = req.query.featured === 'true';
+    if (req.query.status) filter.status = String(req.query.status);
 
     const properties = await Property.find(filter).sort({ createdAt: -1 });
     res.json({ success: true, data: properties });
@@ -75,8 +50,11 @@ router.get('/', async (req, res) => {
   }
 });
 
-// ── GET /api/properties/:id ──
+// GET /api/properties/:id
 router.get('/:id', async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ success: false, message: 'Property not found' });
+  }
   try {
     const property = await Property.findById(req.params.id);
     if (!property) return res.status(404).json({ success: false, message: 'Property not found' });
@@ -86,11 +64,11 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// ── POST /api/properties — add (admin only) ──
-router.post('/', authMiddleware, upload.array('images', 10), async (req, res) => {
+// POST /api/properties — add (admin only)
+router.post('/', authMiddleware, upload.array('images', 10), validatePropertyCreate, async (req, res) => {
   try {
     const newImagePaths = (req.files || []).map(f => `/uploads/${f.filename}`);
-    const propertyData  = { ...coerceBody(req.body), images: newImagePaths };
+    const propertyData = { ...buildPropertyPayload(req.body), images: newImagePaths };
     const saved = await new Property(propertyData).save();
     res.status(201).json({ success: true, data: saved });
   } catch (err) {
@@ -98,35 +76,59 @@ router.post('/', authMiddleware, upload.array('images', 10), async (req, res) =>
   }
 });
 
-// ── PUT /api/properties/:id — update (admin only) ──
-router.put('/:id', authMiddleware, upload.array('images', 10), async (req, res) => {
+// PUT /api/properties/:id — update (admin only)
+router.put('/:id', authMiddleware, upload.array('images', 10), validatePropertyUpdate, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ success: false, message: 'Property not found' });
+  }
   try {
-    // Images the admin chose to keep from the existing set
-    let keptImages = [];
-    if (req.body.existingImages) {
-      try { keptImages = JSON.parse(req.body.existingImages); } catch (_) {}
+    const existing = await Property.findById(req.params.id);
+    if (!existing) return res.status(404).json({ success: false, message: 'Property not found' });
+
+    const updateData = buildPropertyPayload(req.body);
+
+    const hasExistingImages = req.body.existingImages !== undefined;
+    const hasNewFiles = Array.isArray(req.files) && req.files.length > 0;
+
+    if (hasExistingImages || hasNewFiles) {
+      let keptImages = existing.images || [];
+      if (hasExistingImages) {
+        try {
+          const parsed = JSON.parse(req.body.existingImages);
+          if (Array.isArray(parsed)) {
+            keptImages = parsed.filter(u => isSafeImageUrl(u));
+          }
+        } catch (_) {}
+      }
+
+      const newPaths = (req.files || []).map(f => `/uploads/${f.filename}`);
+      updateData.images = [...keptImages, ...newPaths];
+
+      const removed = (existing.images || []).filter(img => !keptImages.includes(img));
+      removed.forEach(deleteUploadedFile);
     }
 
-    // Newly uploaded files
-    const newPaths   = (req.files || []).map(f => `/uploads/${f.filename}`);
-    const allImages  = [...keptImages, ...newPaths];
-    const updateData = { ...coerceBody(req.body), images: allImages };
-
     const updated = await Property.findByIdAndUpdate(
-      req.params.id, updateData, { new: true, runValidators: true }
+      req.params.id,
+      updateData,
+      { new: true, runValidators: true }
     );
-    if (!updated) return res.status(404).json({ success: false, message: 'Property not found' });
     res.json({ success: true, data: updated });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
   }
 });
 
-// ── DELETE /api/properties/:id — delete (admin only) ──
+// DELETE /api/properties/:id — delete (admin only)
 router.delete('/:id', authMiddleware, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ success: false, message: 'Property not found' });
+  }
   try {
     const deleted = await Property.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ success: false, message: 'Property not found' });
+
+    (deleted.images || []).forEach(deleteUploadedFile);
     res.json({ success: true, message: 'Property deleted successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

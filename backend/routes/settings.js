@@ -1,25 +1,12 @@
-const express      = require('express');
-const router       = express.Router();
-const jwt          = require('jsonwebtoken');
+const express = require('express');
+const router = express.Router();
 const SiteSettings = require('../models/SiteSettings');
-
-// Auth middleware
-const authMiddleware = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer '))
-    return res.status(401).json({ success: false, message: 'No token provided' });
-  try {
-    req.user = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
-    next();
-  } catch {
-    return res.status(401).json({ success: false, message: 'Invalid or expired token' });
-  }
-};
+const { authMiddleware } = require('../middleware/auth');
+const { validateSettingsUpdate } = require('../middleware/validate');
 
 // GET /api/settings — public (homepage fetches this)
 router.get('/', async (req, res) => {
   try {
-    // Find the single settings doc, or create with defaults if it doesn't exist yet
     let settings = await SiteSettings.findOne();
     if (!settings) settings = await SiteSettings.create({});
     res.json({ success: true, data: settings });
@@ -29,15 +16,15 @@ router.get('/', async (req, res) => {
 });
 
 // PUT /api/settings — admin only
-router.put('/', authMiddleware, async (req, res) => {
+router.put('/', authMiddleware, validateSettingsUpdate, async (req, res) => {
   try {
-    const { propertiesListed, yearsExperience, happyClients, primeLocalities } = req.body;
+    const { propertiesListed, yearsExperience, happyClients, primeLocalities } = req.body || {};
     let settings = await SiteSettings.findOne();
     if (!settings) settings = new SiteSettings();
-    if (propertiesListed !== undefined) settings.propertiesListed = Number(propertiesListed);
-    if (yearsExperience  !== undefined) settings.yearsExperience  = Number(yearsExperience);
-    if (happyClients     !== undefined) settings.happyClients     = Number(happyClients);
-    if (primeLocalities  !== undefined) settings.primeLocalities  = Number(primeLocalities);
+    if (propertiesListed !== undefined) settings.propertiesListed = Math.max(0, Number(propertiesListed) || 0);
+    if (yearsExperience !== undefined) settings.yearsExperience = Math.max(0, Number(yearsExperience) || 0);
+    if (happyClients !== undefined) settings.happyClients = Math.max(0, Number(happyClients) || 0);
+    if (primeLocalities !== undefined) settings.primeLocalities = Math.max(0, Number(primeLocalities) || 0);
     await settings.save();
     res.json({ success: true, data: settings });
   } catch (err) {

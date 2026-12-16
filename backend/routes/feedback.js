@@ -1,27 +1,22 @@
-const express  = require('express');
-const router   = express.Router();
-const jwt      = require('jsonwebtoken');
+const express = require('express');
+const router = express.Router();
+const mongoose = require('mongoose');
 const Feedback = require('../models/Feedback');
+const { authMiddleware } = require('../middleware/auth');
+const { publicFormLimiter } = require('../middleware/rateLimit');
+const { isSpamSubmission, validateFeedback } = require('../middleware/validate');
 
-// Auth middleware
-const authMiddleware = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer '))
-    return res.status(401).json({ success: false, message: 'No token provided' });
+// GET /api/feedback?status=approved  — public
+// GET /api/feedback                   — admin only (returns all statuses)
+router.get('/', (req, res, next) => {
+  if (req.query.status === 'approved') return next();
+  return authMiddleware(req, res, next);
+}, async (req, res) => {
   try {
-    req.user = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
-    next();
-  } catch {
-    return res.status(401).json({ success: false, message: 'Invalid or expired token' });
-  }
-};
-
-// GET /api/feedback?status=approved  — public (homepage)
-// GET /api/feedback                   — admin (all, any status)
-router.get('/', async (req, res) => {
-  try {
-    const filter = {};
-    if (req.query.status) filter.status = req.query.status;
+    const filter = req.query.status === 'approved' ? { status: 'approved' } : {};
+    if (req.query.status && req.query.status !== 'approved') {
+      filter.status = String(req.query.status);
+    }
     const feedback = await Feedback.find(filter).sort({ createdAt: -1 });
     res.json({ success: true, data: feedback });
   } catch (err) {
@@ -30,12 +25,22 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/feedback — public (client submits a review)
-router.post('/', async (req, res) => {
+router.post('/', publicFormLimiter, (req, res, next) => {
+  if (isSpamSubmission(req.body)) {
+    return res.status(200).json({
+      success: true,
+      message: 'Thank you for your review! It has been submitted for moderation.'
+    });
+  }
+  return next();
+}, validateFeedback, async (req, res) => {
   try {
-    const { clientName, location, message, rating } = req.body;
-    if (!clientName || !location || !message || !rating)
-      return res.status(400).json({ success: false, message: 'All fields are required.' });
-    const feedback = await Feedback.create({ clientName, location, message, rating });
+    const feedback = await Feedback.create({
+      clientName: String(req.body.clientName).trim(),
+      location: String(req.body.location).trim(),
+      message: String(req.body.message).trim(),
+      rating: Number(req.body.rating)
+    });
     res.status(201).json({ success: true, data: feedback });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
@@ -44,6 +49,9 @@ router.post('/', async (req, res) => {
 
 // PATCH /api/feedback/:id/approve — admin only
 router.patch('/:id/approve', authMiddleware, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ success: false, message: 'Review not found' });
+  }
   try {
     const feedback = await Feedback.findByIdAndUpdate(
       req.params.id,
@@ -57,8 +65,11 @@ router.patch('/:id/approve', authMiddleware, async (req, res) => {
   }
 });
 
-// DELETE /api/feedback/:id — admin only
+// DELETE /api/feedback/:id — admin only (permanent erasure)
 router.delete('/:id', authMiddleware, async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+    return res.status(404).json({ success: false, message: 'Review not found' });
+  }
   try {
     const feedback = await Feedback.findByIdAndDelete(req.params.id);
     if (!feedback) return res.status(404).json({ success: false, message: 'Review not found' });

@@ -9,7 +9,7 @@
     content="Swastik Associates is Mumbai's trusted real estate agent. Buy, sell or rent residential and commercial properties in Andheri, Juhu, Vile Parle, Santacruz & Bandra. Call Mahendra Yadav today." />
   <meta name="keywords"
     content="real estate Mumbai, property in Andheri, flat in Juhu, buy property Bandra, rent apartment Santacruz, Vile Parle agent, Swastik Associates, Mahendra Yadav" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='8' fill='%231B2A4A'/><path fill='%23C9A84C' d='M16,2 L24,2 L38,2 L38,10 L24,10 L24,16 L38,16 L38,38 L30,38 L30,24 L24,24 L24,38 L16,38 L2,38 L2,30 L16,30 L16,24 L2,24 L2,2 L10,2 L10,16 L16,16 Z'/></svg>" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231B2A4A'/><path fill='%23C9A84C' d='M 40,5 L 60,5 L 85,5 Q 95,5 95,15 L 95,19 Q 95,25 89,25 L 67,25 Q 60,25 60,32 L 60,34 Q 60,40 66,40 L 95,40 L 95,85 Q 95,95 85,95 L 81,95 Q 75,95 75,89 L 75,67 Q 75,60 68,60 L 66,60 Q 60,60 60,66 L 60,89 Q 60,95 54,95 L 15,95 Q 5,95 5,85 L 5,81 Q 5,75 11,75 L 33,75 Q 40,75 40,68 L 40,66 Q 40,60 34,60 L 11,60 Q 5,60 5,54 L 5,15 Q 5,5 15,5 L 19,5 Q 25,5 25,11 L 25,33 Q 25,40 32,40 L 34,40 Q 40,40 40,34 L 40,5 Z'/><circle fill='%23C9A84C' cx='78' cy='33' r='6'/><circle fill='%23C9A84C' cx='68' cy='78' r='6'/><circle fill='%23C9A84C' cx='23' cy='68' r='6'/><circle fill='%23C9A84C' cx='33' cy='23' r='6'/></svg>" />
 
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -24,7 +24,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="40" height="40" style="flex-shrink:0" aria-label="Swastik"><path fill="#C9A84C" d="M 40,5 L 60,5 L 85,5 Q 95,5 95,15 L 95,19 Q 95,25 89,25 L 67,25 Q 60,25 60,32 L 60,34 Q 60,40 66,40 L 95,40 L 95,85 Q 95,95 85,95 L 81,95 Q 75,95 75,89 L 75,67 Q 75,60 68,60 L 66,60 Q 60,60 60,66 L 60,89 Q 60,95 54,95 L 15,95 Q 5,95 5,85 L 5,81 Q 5,75 11,75 L 33,75 Q 40,75 40,68 L 40,66 Q 40,60 34,60 L 11,60 Q 5,60 5,54 L 5,15 Q 5,5 15,5 L 19,5 Q 25,5 25,11 L 25,33 Q 25,40 32,40 L 34,40 Q 40,40 40,34 L 40,5 Z"/><circle fill="#C9A84C" cx="78" cy="33" r="6"/><circle fill="#C9A84C" cx="68" cy="78" r="6"/><circle fill="#C9A84C" cx="23" cy="68" r="6"/><circle fill="#C9A84C" cx="33" cy="23" r="6"/></svg>
           <div class="brand-text">
             <span class="brand-name">SWASTIK ASSOCIATES</span>
-            <span class="brand-tagline">Real Estate Agent · Mumbai</span>
+            <span class="brand-tagline">Real Estate Agents · Mumbai</span>
           </div>
         </a>
         <ul class="nav-links" id="navLinks">
@@ -75,9 +75,16 @@
         </div>
         <div class="search-field">
           <label for="searchLocality">Locality</label>
-          <input type="text" id="searchLocality" placeholder="Andheri, Juhu, Bandra…" />
+          <input type="text" id="searchLocality" list="localitySuggestions" placeholder="Andheri, Juhu, Bandra…" />
+          <datalist id="localitySuggestions">
+            <option value="Andheri"></option>
+            <option value="Juhu"></option>
+            <option value="Vile Parle"></option>
+            <option value="Santacruz"></option>
+            <option value="Bandra"></option>
+          </datalist>
         </div>
-        <button class="btn btn-gold btn-lg" onclick="handleHeroSearch()">🔍 Search</button>
+        <button type="button" class="btn btn-gold btn-lg" id="heroSearchBtn">🔍 Search</button>
       </div>
     </div>
   </section>
@@ -178,7 +185,7 @@
         <div class="service-card fade-up fade-up-delay-3">
           <span class="service-icon">📋</span>
           <h3>Property Consultation</h3>
-          <p>Expert guidance on pricing, neighbourhood insights, and investment opportunities backed by 11+ years of
+          <p>Expert guidance on pricing, neighbourhood insights, and investment opportunities backed by 15+ years of
             experience.</p>
         </div>
       </div>
@@ -213,7 +220,7 @@
         <div class="why-card fade-up fade-up-delay-3">
           <span class="why-icon">🚫</span>
           <h3>Zero Hidden Charges</h3>
-          <p>Complete transparency on agentage, legal fees, and paperwork. No surprises, ever.</p>
+          <p>Complete transparency on brokerage, legal fees, and paperwork. No surprises, ever.</p>
         </div>
       </div>
     </div>
@@ -247,7 +254,7 @@
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="40" height="40" style="flex-shrink:0" aria-label="Swastik"><path fill="#C9A84C" d="M 40,5 L 60,5 L 85,5 Q 95,5 95,15 L 95,19 Q 95,25 89,25 L 67,25 Q 60,25 60,32 L 60,34 Q 60,40 66,40 L 95,40 L 95,85 Q 95,95 85,95 L 81,95 Q 75,95 75,89 L 75,67 Q 75,60 68,60 L 66,60 Q 60,60 60,66 L 60,89 Q 60,95 54,95 L 15,95 Q 5,95 5,85 L 5,81 Q 5,75 11,75 L 33,75 Q 40,75 40,68 L 40,66 Q 40,60 34,60 L 11,60 Q 5,60 5,54 L 5,15 Q 5,5 15,5 L 19,5 Q 25,5 25,11 L 25,33 Q 25,40 32,40 L 34,40 Q 40,40 40,34 L 40,5 Z"/><circle fill="#C9A84C" cx="78" cy="33" r="6"/><circle fill="#C9A84C" cx="68" cy="78" r="6"/><circle fill="#C9A84C" cx="23" cy="68" r="6"/><circle fill="#C9A84C" cx="33" cy="23" r="6"/></svg>
             <div class="brand-text">
               <span class="footer-brand-name">SWASTIK ASSOCIATES</span>
-              <span class="brand-tagline">Real Estate Agent · Mumbai</span>
+              <span class="brand-tagline">Real Estate Agents · Mumbai</span>
             </div>
           </div>
           <p class="footer-tagline">Your trusted partner for buying, selling, and renting premium properties in Mumbai's
@@ -292,7 +299,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <p>© 2024 Swastik Associates. All rights reserved. | Mahendra Yadav — Licensed Real Estate Agent, Mumbai</p>
+        <p>© 2026 Swastik Associates. All rights reserved. | Mahendra Yadav — Licensed Real Estate Agent, Mumbai</p>
         <p><a href="admin-login.html" style="color:rgba(255,255,255,0.3);font-size:0.78rem">Admin</a></p>
       </div>
     </div>
@@ -312,126 +319,7 @@
 
   <script src="js/main.js"></script>
   <script src="js/properties.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      loadFeaturedProperties();
-      loadSiteStats();
-      loadTestimonials();
-    });
-
-    function handleHeroSearch() {
-      const cat = document.getElementById('searchCategory').value;
-      const type = document.getElementById('searchType').value;
-      const loc = document.getElementById('searchLocality').value;
-      let url = 'properties.html?';
-      if (cat) url += `category=${encodeURIComponent(cat)}&`;
-      if (type) url += `type=${encodeURIComponent(type)}&`;
-      if (loc) url += `locality=${encodeURIComponent(loc)}&`;
-      window.location.href = url;
-    }
-
-    // ── Site Stats (from /api/settings) ──
-    async function loadSiteStats() {
-      try {
-        const res = await fetch('/api/settings');
-        const data = await res.json();
-        if (data.success) {
-          const s = data.data;
-          animateCounter(document.getElementById('statPropertiesListed'), s.propertiesListed);
-          animateCounter(document.getElementById('statYearsExperience'), s.yearsExperience);
-          animateCounter(document.getElementById('statHappyClients'), s.happyClients);
-          animateCounter(document.getElementById('statPrimeLocalities'), s.primeLocalities);
-        }
-      } catch (e) {
-        // Fallback to hardcoded defaults
-        animateCounter(document.getElementById('statPropertiesListed'), 500);
-        animateCounter(document.getElementById('statYearsExperience'), 15);
-        animateCounter(document.getElementById('statHappyClients'), 1000);
-        animateCounter(document.getElementById('statPrimeLocalities'), 5);
-      }
-    }
-
-    function animateCounter(el, target) {
-      if (!el || !target) return;
-      const duration = 1800;
-      const step = target / (duration / 16);
-      let current = 0;
-      const timer = setInterval(() => {
-        current += step;
-        if (current >= target) { current = target; clearInterval(timer); }
-        el.textContent = Math.floor(current);
-      }, 16);
-    }
-
-    // ── Testimonials (from approved client feedback) ──
-    async function loadTestimonials() {
-      const grid = document.getElementById('testimonialsGrid');
-      try {
-        const res = await fetch('/api/feedback?status=approved');
-        const data = await res.json();
-        if (data.success && data.data.length > 0) {
-          grid.innerHTML = data.data.map((t, i) => `
-            <div class="testimonial-card fade-up${i > 0 ? ` fade-up-delay-${Math.min(i, 3)}` : ''}">
-              <div class="testimonial-stars">${'★'.repeat(t.rating)}${'☆'.repeat(5 - t.rating)}</div>
-              <p class="testimonial-text">"${t.message}"</p>
-              <div class="testimonial-author">
-                <div class="testimonial-avatar">${t.clientName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()}</div>
-                <div>
-                  <p class="testimonial-name">${t.clientName}</p>
-                  <p class="testimonial-location">${t.location}</p>
-                </div>
-              </div>
-            </div>`).join('');
-          if (typeof observeNewFadeElements === 'function') observeNewFadeElements();
-        } else {
-          grid.innerHTML = renderFallbackTestimonials();
-        }
-      } catch (e) {
-        grid.innerHTML = renderFallbackTestimonials();
-      }
-    }
-
-    function renderFallbackTestimonials() {
-      const fallback = [
-        { clientName: 'Ramesh Shah', location: 'Andheri West, Mumbai', initials: 'RS', rating: 5, message: 'Mahendra bhai found us a beautiful 3 BHK in Andheri within just two weeks. The entire process was smooth, transparent, and stress-free. Highly recommend Swastik Associates!' },
-        { clientName: 'Priya Mehta', location: 'Vile Parle East, Mumbai', initials: 'PM', rating: 5, message: 'We were looking for an office space in Vile Parle for months. Swastik Associates got us the perfect setup in our budget. Mahendra ji personally handled all the paperwork!' },
-        { clientName: 'Arjun Kapoor', location: 'Bandra West, Mumbai', initials: 'AK', rating: 5, message: "Sold my flat in Bandra at 8% above asking price thanks to Swastik Associates' market expertise. Zero hidden charges, full transparency. Simply the best!" },
-      ];
-      return fallback.map((t, i) => `
-        <div class="testimonial-card fade-up${i > 0 ? ` fade-up-delay-${i}` : ''}">
-          <div class="testimonial-stars">${'★'.repeat(t.rating)}</div>
-          <p class="testimonial-text">"${t.message}"</p>
-          <div class="testimonial-author">
-            <div class="testimonial-avatar">${t.initials}</div>
-            <div><p class="testimonial-name">${t.clientName}</p><p class="testimonial-location">${t.location}</p></div>
-          </div>
-        </div>`).join('');
-    }
-
-    async function loadFeaturedProperties() {
-      try {
-        const res = await fetch('/api/properties?featured=true');
-        const data = await res.json();
-        const grid = document.getElementById('featuredGrid');
-        if (data.success && data.data.length > 0) {
-          grid.innerHTML = data.data.slice(0, 6).map(p => renderPropertyCard(p)).join('');
-        } else {
-          grid.innerHTML = renderFallbackCards();
-        }
-      } catch (e) {
-        document.getElementById('featuredGrid').innerHTML = renderFallbackCards();
-      }
-    }
-
-    function renderFallbackCards() {
-      const fallback = [
-        { _id: '1', title: '3 BHK Apartment — Andheri West', priceLabel: '₹95 Lakh', locality: 'Andheri', type: 'Residential', category: 'Buy', bhk: '3 BHK', area: 1250, status: 'Available', images: ['https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=800&auto=format&fit=crop'] },
-        { _id: '2', title: 'Premium 2 BHK — Juhu Beach Area', priceLabel: '₹65,000/month', locality: 'Juhu', type: 'Residential', category: 'Rent', bhk: '2 BHK', area: 900, status: 'Available', images: ['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&auto=format&fit=crop'] },
-        { _id: '3', title: 'Prime Office Space — Vile Parle', priceLabel: '₹45,000/month', locality: 'Vile Parle', type: 'Commercial', category: 'Rent', bhk: 'Office Space', area: 800, status: 'Available', images: ['https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop'] },
-      ];
-      return fallback.map(p => renderPropertyCard(p)).join('');
-    }
-  </script>
+  <script src="js/index.js"></script>
 </body>
 
 </html>
