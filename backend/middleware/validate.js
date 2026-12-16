@@ -122,6 +122,8 @@ const propertyRules = (isUpdate) => [
   body('amenities').optional().custom(v => typeof v === 'string' || Array.isArray(v)).withMessage('Invalid amenities format'),
   body('images').optional().isArray({ max: 10 }).withMessage('Maximum 10 images allowed')
     .custom((arr) => arr.every(isSafeImageUrl)).withMessage('Image URLs must start with https:// or /'),
+  body('imagePublicIds').optional().isArray({ max: 10 }).withMessage('Maximum 10 image public IDs allowed')
+    .custom((arr) => arr.every(id => typeof id === 'string' && id.length <= 300)).withMessage('Invalid image public ID'),
   handleValidationErrors
 ];
 
@@ -131,6 +133,7 @@ const validateAboutUpdate = [
   body('role').optional().isString().trim().isLength({ min: 1, max: 150 }).withMessage('Role must be 1–150 characters'),
   body('bio').optional().isString().trim().isLength({ min: 1, max: 5000 }).withMessage('Bio must be 1–5000 characters'),
   body('photoUrl').optional({ values: 'falsy' }).custom(isSafeImageUrl).withMessage('Invalid photo URL'),
+  body('photoPublicId').optional({ values: 'falsy' }).isString().trim().isLength({ max: 300 }).withMessage('Invalid photo public ID'),
   handleValidationErrors
 ];
 
@@ -151,6 +154,7 @@ module.exports = {
   isSafeImageUrl,
   normalizePhone,
   isSpamSubmission,
+  handleValidationErrors,
   validateLogin,
   validateEnquiry,
   validateFeedback,

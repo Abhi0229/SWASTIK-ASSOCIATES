@@ -3,10 +3,8 @@ const router = express.Router();
 const mongoose = require('mongoose');
 const Property = require('../models/Property');
 const { authMiddleware } = require('../middleware/auth');
-const { createImageUpload, deleteUploadedFile } = require('../middleware/upload');
+const { deleteCloudinaryAsset } = require('../config/cloudinary');
 const { validatePropertyCreate, validatePropertyUpdate, isSafeImageUrl } = require('../middleware/validate');
-
-const upload = createImageUpload('property', 10 * 1024 * 1024);
 
 const ALLOWED_FIELDS = [
   'title', 'description', 'price', 'priceLabel', 'locality',
@@ -29,6 +27,12 @@ function buildPropertyPayload(body) {
     } else if (Array.isArray(out.amenities)) {
       out.amenities = out.amenities.map(s => String(s).trim()).filter(Boolean).slice(0, 50);
     }
+  }
+  if (Array.isArray(body.images)) {
+    out.images = body.images.filter(isSafeImageUrl).slice(0, 10);
+  }
+  if (Array.isArray(body.imagePublicIds)) {
+    out.imagePublicIds = body.imagePublicIds.map(id => String(id).trim()).slice(0, 10);
   }
   return out;
 }
@@ -64,11 +68,12 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// POST /api/properties — add (admin only)
-router.post('/', authMiddleware, upload.array('images', 10), validatePropertyCreate, async (req, res) => {
+// POST /api/properties — add (admin only; accepts Cloudinary URLs & public_ids)
+router.post('/', authMiddleware, validatePropertyCreate, async (req, res) => {
   try {
-    const newImagePaths = (req.files || []).map(f => `/uploads/${f.filename}`);
-    const propertyData = { ...buildPropertyPayload(req.body), images: newImagePaths };
+    const propertyData = buildPropertyPayload(req.body);
+    if (!propertyData.images) propertyData.images = [];
+    if (!propertyData.imagePublicIds) propertyData.imagePublicIds = [];
     const saved = await new Property(propertyData).save();
     res.status(201).json({ success: true, data: saved });
   } catch (err) {
@@ -77,7 +82,7 @@ router.post('/', authMiddleware, upload.array('images', 10), validatePropertyCre
 });
 
 // PUT /api/properties/:id — update (admin only)
-router.put('/:id', authMiddleware, upload.array('images', 10), validatePropertyUpdate, async (req, res) => {
+router.put('/:id', authMiddleware, validatePropertyUpdate, async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
     return res.status(404).json({ success: false, message: 'Property not found' });
   }
@@ -87,25 +92,11 @@ router.put('/:id', authMiddleware, upload.array('images', 10), validatePropertyU
 
     const updateData = buildPropertyPayload(req.body);
 
-    const hasExistingImages = req.body.existingImages !== undefined;
-    const hasNewFiles = Array.isArray(req.files) && req.files.length > 0;
-
-    if (hasExistingImages || hasNewFiles) {
-      let keptImages = existing.images || [];
-      if (hasExistingImages) {
-        try {
-          const parsed = JSON.parse(req.body.existingImages);
-          if (Array.isArray(parsed)) {
-            keptImages = parsed.filter(u => isSafeImageUrl(u));
-          }
-        } catch (_) {}
-      }
-
-      const newPaths = (req.files || []).map(f => `/uploads/${f.filename}`);
-      updateData.images = [...keptImages, ...newPaths];
-
-      const removed = (existing.images || []).filter(img => !keptImages.includes(img));
-      removed.forEach(deleteUploadedFile);
+    // Best-effort Cloudinary cleanup for any removed public IDs
+    if (Array.isArray(updateData.imagePublicIds)) {
+      const keptSet = new Set(updateData.imagePublicIds.filter(Boolean));
+      const removedIds = (existing.imagePublicIds || []).filter(id => id && !keptSet.has(id));
+      await Promise.all(removedIds.map(deleteCloudinaryAsset));
     }
 
     const updated = await Property.findByIdAndUpdate(
@@ -128,7 +119,9 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     const deleted = await Property.findByIdAndDelete(req.params.id);
     if (!deleted) return res.status(404).json({ success: false, message: 'Property not found' });
 
-    (deleted.images || []).forEach(deleteUploadedFile);
+    const publicIds = (deleted.imagePublicIds || []).filter(Boolean);
+    await Promise.all(publicIds.map(deleteCloudinaryAsset));
+
     res.json({ success: true, message: 'Property deleted successfully' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

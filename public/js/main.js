@@ -38,15 +38,19 @@ function sanitizeImageUrl(url, allowLocalPreview = false) {
   return '';
 }
 
-// ── Shared Image URL Helper (handles Cloudinary, Unsplash, and local paths) ──
-function getPropertyImageUrl(rawUrl, params = 'auto=format&fit=crop&w=800&q=80', allowLocalPreview = false) {
+// ── Shared Image URL Helper (handles Cloudinary transforms, Unsplash, and local paths) ──
+function getPropertyImageUrl(rawUrl, params = 'auto=format&fit=crop&w=800&q=80', allowLocalPreview = false, cloudTransform = 'f_auto,q_auto,w_800') {
   const safe = sanitizeImageUrl(rawUrl, allowLocalPreview);
   if (!safe) return FALLBACK_PROPERTY_IMG;
   if (safe.startsWith('/') || safe.startsWith('blob:') || safe.startsWith('data:')) {
     return safe;
   }
-  if (safe.includes('res.cloudinary.com') && safe.includes('/upload/') && !safe.includes('/upload/f_auto')) {
-    return safe.replace('/upload/', '/upload/f_auto,q_auto,w_800/');
+  if (safe.includes('res.cloudinary.com') && safe.includes('/upload/')) {
+    const [prefix, rest] = safe.split('/upload/');
+    if (rest && !rest.startsWith('f_auto')) {
+      return `${prefix}/upload/${cloudTransform}/${rest}`;
+    }
+    return safe;
   }
   if (safe.includes('images.unsplash.com')) {
     return safe + (safe.includes('?') ? '&' : '?') + params;

@@ -1,5 +1,5 @@
 /* ============================================================
-   admin.js — Admin dashboard logic (CSP-safe, no inline handlers)
+   admin.js — Admin dashboard logic (CSP-safe, Cloudinary direct upload)
    Relies on main.js for showToast(), escapeHtml(), sanitizeImageUrl(),
    getPropertyImageUrl(), FALLBACK_PROPERTY_IMG, DEFAULT_AVATAR_SVG.
    ============================================================ */
@@ -12,8 +12,14 @@
   }
 
   const API = '/api/properties';
+  const ALLOWED_MIME = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+  const MAX_PROPERTY_IMAGES = 10;
+  const MAX_PROPERTY_FILE_BYTES = 10 * 1024 * 1024;
+  const MAX_ABOUT_FILE_BYTES = 5 * 1024 * 1024;
+
   let allProps = [];
   let editKeptImages = [];
+  let editKeptPublicIds = [];
 
   function getToken() {
     return localStorage.getItem('swastik_token') || '';
@@ -55,7 +61,7 @@
     }
 
     const avatarEl = document.getElementById('aboutPhotoPreview');
-    if (avatarEl && (!avatarEl.getAttribute('src') || avatarEl.getAttribute('src').includes('ui-avatars.com'))) {
+    if (avatarEl && !avatarEl.getAttribute('src')) {
       avatarEl.src = DEFAULT_AVATAR_SVG;
     }
 
@@ -66,13 +72,9 @@
   });
 
   function bindStaticListeners() {
-    // Tab navigation buttons & quick action buttons
     document.addEventListener('click', (e) => {
       const tabBtn = e.target.closest('[data-tab]');
-      if (tabBtn) {
-        showTab(tabBtn.dataset.tab);
-        return;
-      }
+      if (tabBtn) showTab(tabBtn.dataset.tab);
     });
 
     const logoutBtn = document.getElementById('logoutBtn');
@@ -86,7 +88,10 @@
     const pImagesInput = document.getElementById('pImagesInput');
     if (pUploadZone && pImagesInput) {
       pUploadZone.addEventListener('click', () => pImagesInput.click());
-      pImagesInput.addEventListener('change', () => previewAddImages(pImagesInput));
+      pImagesInput.addEventListener('change', () => {
+        filterSelectedImages(pImagesInput, MAX_PROPERTY_IMAGES);
+        previewAddImages(pImagesInput);
+      });
       setupDragDrop('pUploadZone', 'pImagesInput');
     }
 
@@ -98,7 +103,7 @@
       });
     }
 
-    // Properties table actions (delegated)
+    // Properties table actions
     const propTbody = document.getElementById('propertiesTableBody');
     if (propTbody) {
       propTbody.addEventListener('click', (e) => {
@@ -127,7 +132,12 @@
     const eImagesInput = document.getElementById('eImagesInput');
     if (eUploadZone && eImagesInput) {
       eUploadZone.addEventListener('click', () => eImagesInput.click());
-      eImagesInput.addEventListener('change', () => previewEditNewImages(eImagesInput));
+      eImagesInput.addEventListener('change', () => {
+        const keptCount = editKeptImages.filter(Boolean).length;
+        const remaining = Math.max(0, MAX_PROPERTY_IMAGES - keptCount);
+        filterSelectedImages(eImagesInput, remaining);
+        previewEditNewImages(eImagesInput);
+      });
       setupDragDrop('eUploadZone', 'eImagesInput');
     }
 
@@ -147,7 +157,7 @@
       });
     }
 
-    // Reviews moderation (delegated)
+    // Reviews moderation
     ['pendingReviewsList', 'approvedReviewsList'].forEach((listId) => {
       const list = document.getElementById(listId);
       if (!list) return;
@@ -199,6 +209,147 @@
     // Site Settings tab
     const settingsForm = document.getElementById('settingsForm');
     if (settingsForm) settingsForm.addEventListener('submit', saveSettings);
+  }
+
+  // ── Cloudinary Upload Pipeline (validate -> resize <= 1920px -> sign -> XHR with progress) ──
+  function filterSelectedImages(input, maxAllowed) {
+    const dt = new DataTransfer();
+    let rejectedMsg = '';
+    for (const file of input.files) {
+      if (!ALLOWED_MIME.has((file.type || '').toLowerCase())) {
+        rejectedMsg = 'Only JPG, PNG, and WebP images are allowed.';
+        continue;
+      }
+      if (file.size > MAX_PROPERTY_FILE_BYTES) {
+        rejectedMsg = `Image "${file.name}" exceeds 10 MB limit.`;
+        continue;
+      }
+      if (dt.items.length >= maxAllowed) {
+        rejectedMsg = `Maximum ${MAX_PROPERTY_IMAGES} images allowed per property.`;
+        continue;
+      }
+      dt.items.add(file);
+    }
+    input.files = dt.files;
+    if (rejectedMsg) showToast('⚠️ ' + rejectedMsg, 'error');
+  }
+
+  function resizeImageForUpload(file, maxWidth = 1920, quality = 0.82) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => {
+            resolve(blob || file);
+          }, 'image/jpeg', quality);
+        };
+        img.onerror = () => resolve(file);
+        img.src = ev.target.result;
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function getCloudinarySignature(folder) {
+    const res = await fetch('/api/upload/signature', {
+      method: 'POST',
+      headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ folder })
+    });
+    if (handleUnauthorized(res)) return null;
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      throw new Error(data.message || 'Image upload service is not configured.');
+    }
+    return data;
+  }
+
+  function uploadBlobToCloudinary(blob, filename, sig, onProgress) {
+    return new Promise((resolve, reject) => {
+      const formData = new FormData();
+      formData.append('file', blob, filename);
+      formData.append('api_key', sig.apiKey);
+      formData.append('timestamp', String(sig.timestamp));
+      formData.append('signature', sig.signature);
+      formData.append('folder', sig.folder);
+      formData.append('allowed_formats', sig.allowedFormats);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `https://api.cloudinary.com/v1_1/${encodeURIComponent(sig.cloudName)}/image/upload`);
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable && typeof onProgress === 'function') {
+          onProgress(Math.round((e.loaded / e.total) * 100));
+        }
+      });
+      xhr.onload = () => {
+        try {
+          const parsed = JSON.parse(xhr.responseText);
+          if (xhr.status >= 200 && xhr.status < 300 && parsed.secure_url && parsed.public_id) {
+            if (typeof onProgress === 'function') onProgress(100);
+            resolve({ url: parsed.secure_url, publicId: parsed.public_id });
+          } else {
+            reject(new Error(parsed.error?.message || 'Cloudinary upload failed'));
+          }
+        } catch {
+          reject(new Error('Invalid response from Cloudinary'));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Network error during Cloudinary upload'));
+      xhr.send(formData);
+    });
+  }
+
+  async function uploadFilesWithProgress(files, folder, progressContainerId) {
+    const container = document.getElementById(progressContainerId);
+    if (container) container.innerHTML = '';
+
+    const fileList = Array.from(files || []);
+    if (!fileList.length) return [];
+
+    const sig = await getCloudinarySignature(folder);
+    if (!sig) return null;
+
+    const results = [];
+    for (let i = 0; i < fileList.length; i++) {
+      const file = fileList[i];
+      const safeName = escapeHtml(file.name || `image-${i + 1}.jpg`);
+      let fillEl = null;
+      let pctEl = null;
+
+      if (container) {
+        const item = document.createElement('div');
+        item.className = 'upload-progress-item';
+        item.innerHTML = `
+          <div class="upload-progress-meta">
+            <span>${safeName}</span>
+            <span class="pct">0%</span>
+          </div>
+          <div class="upload-progress-bar"><div class="upload-progress-fill"></div></div>`;
+        container.appendChild(item);
+        fillEl = item.querySelector('.upload-progress-fill');
+        pctEl = item.querySelector('.pct');
+      }
+
+      const resizedBlob = await resizeImageForUpload(file, 1920, 0.82);
+      const uploaded = await uploadBlobToCloudinary(resizedBlob, `${Date.now()}-${i}.jpg`, sig, (pct) => {
+        if (fillEl) fillEl.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+      });
+      results.push(uploaded);
+    }
+    return results;
   }
 
   // ── Tab Switching ──
@@ -277,7 +428,7 @@
 
     tbody.innerHTML = allProps.map(p => {
       const rawSrc = (p.images && p.images.length) ? p.images[0] : '';
-      const img = getPropertyImageUrl(rawSrc, 'w=100&h=75&fit=crop&auto=format');
+      const img = getPropertyImageUrl(rawSrc, 'w=100&h=75&fit=crop&auto=format', false, 'f_auto,q_auto,w_200');
       const id = escapeHtml(p._id);
 
       const statusColor = {
@@ -308,7 +459,7 @@
     }).join('');
   }
 
-  // ── Image Upload Helpers ──
+  // ── Image Preview Helpers ──
   function setupDragDrop(zoneId, inputId) {
     const zone = document.getElementById(zoneId);
     if (!zone) return;
@@ -379,6 +530,7 @@
 
   function removeEditKeptImage(index) {
     editKeptImages[index] = null;
+    editKeptPublicIds[index] = null;
     const el = document.getElementById(`eKept_${index}`);
     if (el) el.remove();
   }
@@ -392,7 +544,7 @@
       return;
     }
     images.forEach((src, i) => {
-      const displaySrc = getPropertyImageUrl(src, 'w=200&auto=format&fit=crop');
+      const displaySrc = getPropertyImageUrl(src, 'w=200&auto=format&fit=crop', false, 'f_auto,q_auto,w_200');
       grid.insertAdjacentHTML('beforeend',
         buildPreviewItem(displaySrc, `eKept_${i}`, 'data-remove-kept', i));
     });
@@ -402,56 +554,64 @@
   async function submitProperty(e) {
     e.preventDefault();
     const btn = document.getElementById('addSubmitBtn');
-    btn.disabled    = true;
-    btn.textContent = 'Uploading…';
+    btn.disabled = true;
+    btn.textContent = 'Uploading images…';
 
     const fileInput = document.getElementById('pImagesInput');
     if (!fileInput.files.length) {
       showToast('⚠️ Please select at least one image.', 'error');
-      btn.disabled    = false;
+      btn.disabled = false;
       btn.textContent = 'Add Property';
       return;
     }
 
-    const formData = new FormData();
-    formData.append('title',       document.getElementById('pTitle').value);
-    formData.append('priceLabel',  document.getElementById('pPriceLabel').value);
-    formData.append('price',       document.getElementById('pPrice').value);
-    formData.append('area',        document.getElementById('pArea').value);
-    formData.append('locality',    document.getElementById('pLocality').value);
-    formData.append('type',        document.getElementById('pType').value);
-    formData.append('category',    document.getElementById('pCategory').value);
-    formData.append('bhk',         document.getElementById('pBhk').value);
-    formData.append('furnishing',  document.getElementById('pFurnishing').value);
-    formData.append('status',      document.getElementById('pStatus').value);
-    formData.append('description', document.getElementById('pDescription').value);
-    formData.append('parking',     document.getElementById('pParking').checked);
-    formData.append('featured',    document.getElementById('pFeatured').checked);
-    formData.append('amenities',   document.getElementById('pAmenities').value);
-
-    for (const file of fileInput.files) {
-      formData.append('images', file);
-    }
-
     try {
-      const res = await fetch(API, { method: 'POST', headers: getAuthHeaders(), body: formData });
+      const uploaded = await uploadFilesWithProgress(fileInput.files, 'swastik/properties', 'pUploadProgress');
+      if (!uploaded) return;
+
+      btn.textContent = 'Saving property…';
+      const payload = {
+        title:       document.getElementById('pTitle').value,
+        priceLabel:  document.getElementById('pPriceLabel').value,
+        price:       Number(document.getElementById('pPrice').value),
+        area:        Number(document.getElementById('pArea').value),
+        locality:    document.getElementById('pLocality').value,
+        type:        document.getElementById('pType').value,
+        category:    document.getElementById('pCategory').value,
+        bhk:         document.getElementById('pBhk').value,
+        furnishing:  document.getElementById('pFurnishing').value,
+        status:      document.getElementById('pStatus').value,
+        description: document.getElementById('pDescription').value,
+        parking:     document.getElementById('pParking').checked,
+        featured:    document.getElementById('pFeatured').checked,
+        amenities:   document.getElementById('pAmenities').value,
+        images:      uploaded.map(u => u.url),
+        imagePublicIds: uploaded.map(u => u.publicId)
+      };
+
+      const res = await fetch(API, {
+        method: 'POST',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
+      });
       if (handleUnauthorized(res)) return;
       const data = await res.json();
       if (data.success) {
         showToast('✅ Property added successfully!');
         document.getElementById('addPropertyForm').reset();
         document.getElementById('pImagePreviews').innerHTML = '';
+        document.getElementById('pUploadProgress').innerHTML = '';
         showTab('all');
         await loadStats();
       } else {
         showToast('❌ ' + (data.message || 'Failed to add property'), 'error');
       }
     } catch (err) {
-      showToast('❌ Server error. Is the backend running?', 'error');
+      showToast('❌ ' + (err.message || 'Upload failed'), 'error');
       console.error(err);
     }
 
-    btn.disabled    = false;
+    btn.disabled = false;
     btn.textContent = 'Add Property';
   }
 
@@ -481,12 +641,15 @@
     });
 
     editKeptImages = [...(p.images || [])];
+    editKeptPublicIds = editKeptImages.map((_, idx) => (p.imagePublicIds && p.imagePublicIds[idx]) || '');
     renderEditCurrentImages(editKeptImages);
 
     const eImagesInput = document.getElementById('eImagesInput');
     if (eImagesInput) eImagesInput.value = '';
     const eNewPrev = document.getElementById('eNewImagePreviews');
     if (eNewPrev) eNewPrev.innerHTML = '';
+    const eProg = document.getElementById('eUploadProgress');
+    if (eProg) eProg.innerHTML = '';
 
     document.getElementById('editModal').classList.add('active');
   }
@@ -500,39 +663,52 @@
   async function updateProperty(e) {
     e.preventDefault();
     const btn = document.getElementById('editSubmitBtn');
-    btn.disabled    = true;
+    btn.disabled = true;
     btn.textContent = 'Saving…';
 
-    const id         = document.getElementById('ePropId').value;
-    const keptImages = editKeptImages.filter(Boolean);
-    const formData   = new FormData();
-
-    formData.append('title',          document.getElementById('eTitle').value);
-    formData.append('priceLabel',     document.getElementById('ePriceLabel').value);
-    formData.append('price',          document.getElementById('ePrice').value);
-    formData.append('area',           document.getElementById('eArea').value);
-    formData.append('locality',       document.getElementById('eLocality').value);
-    formData.append('type',           document.getElementById('eType').value);
-    formData.append('category',       document.getElementById('eCategory').value);
-    formData.append('status',         document.getElementById('eStatus').value);
-    formData.append('bhk',            document.getElementById('eBhk').value);
-    formData.append('furnishing',     document.getElementById('eFurnishing').value);
-    formData.append('description',    document.getElementById('eDescription').value);
-    formData.append('parking',        document.getElementById('eParking').checked);
-    formData.append('featured',       document.getElementById('eFeatured').checked);
-    formData.append('amenities',      document.getElementById('eAmenities').value);
-    formData.append('existingImages', JSON.stringify(keptImages));
-
-    const eImagesInput = document.getElementById('eImagesInput');
-    if (eImagesInput) {
-      for (const file of eImagesInput.files) formData.append('images', file);
-    }
+    const id = document.getElementById('ePropId').value;
+    const keptUrls = [];
+    const keptPublicIds = [];
+    editKeptImages.forEach((url, idx) => {
+      if (url) {
+        keptUrls.push(url);
+        keptPublicIds.push(editKeptPublicIds[idx] || '');
+      }
+    });
 
     try {
+      const eImagesInput = document.getElementById('eImagesInput');
+      let newlyUploaded = [];
+      if (eImagesInput && eImagesInput.files.length) {
+        btn.textContent = 'Uploading images…';
+        newlyUploaded = await uploadFilesWithProgress(eImagesInput.files, 'swastik/properties', 'eUploadProgress');
+        if (!newlyUploaded) return;
+      }
+
+      btn.textContent = 'Saving changes…';
+      const payload = {
+        title:       document.getElementById('eTitle').value,
+        priceLabel:  document.getElementById('ePriceLabel').value,
+        price:       Number(document.getElementById('ePrice').value),
+        area:        Number(document.getElementById('eArea').value),
+        locality:    document.getElementById('eLocality').value,
+        type:        document.getElementById('eType').value,
+        category:    document.getElementById('eCategory').value,
+        status:      document.getElementById('eStatus').value,
+        bhk:         document.getElementById('eBhk').value,
+        furnishing:  document.getElementById('eFurnishing').value,
+        description: document.getElementById('eDescription').value,
+        parking:     document.getElementById('eParking').checked,
+        featured:    document.getElementById('eFeatured').checked,
+        amenities:   document.getElementById('eAmenities').value,
+        images:      [...keptUrls, ...newlyUploaded.map(u => u.url)],
+        imagePublicIds: [...keptPublicIds, ...newlyUploaded.map(u => u.publicId)]
+      };
+
       const res = await fetch(`${API}/${encodeURIComponent(id)}`, {
         method: 'PUT',
-        headers: getAuthHeaders(),
-        body: formData
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload)
       });
       if (handleUnauthorized(res)) return;
       const data = await res.json();
@@ -545,11 +721,11 @@
         showToast('❌ ' + (data.message || 'Update failed'), 'error');
       }
     } catch (err) {
-      showToast('❌ Server error.', 'error');
+      showToast('❌ ' + (err.message || 'Server error.'), 'error');
       console.error(err);
     }
 
-    btn.disabled    = false;
+    btn.disabled = false;
     btn.textContent = 'Save Changes';
   }
 
@@ -614,13 +790,10 @@
 
   async function toggleFeatured(id, currentFeatured) {
     try {
-      const formData = new FormData();
-      formData.append('featured', String(!currentFeatured));
-
       const res = await fetch(`${API}/${encodeURIComponent(id)}`, {
         method: 'PUT',
-        headers: getAuthHeaders(),
-        body: formData
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ featured: !currentFeatured })
       });
       if (handleUnauthorized(res)) return;
       const data = await res.json();
@@ -880,7 +1053,14 @@
   function handleAboutPhotoSelect(e) {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 5 * 1024 * 1024) { showToast('❌ File must be under 5 MB', 'error'); return; }
+    if (!ALLOWED_MIME.has((file.type || '').toLowerCase())) {
+      showToast('❌ Only JPG, PNG, and WebP images are allowed.', 'error');
+      return;
+    }
+    if (file.size > MAX_ABOUT_FILE_BYTES) {
+      showToast('❌ File must be under 5 MB', 'error');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = ev => {
       _cropImg = new Image();
@@ -929,6 +1109,7 @@
   async function uploadCroppedPhoto() {
     const canvas = document.getElementById('cropCanvas');
     const btn    = document.getElementById('uploadPhotoBtn');
+    const progContainer = document.getElementById('aUploadProgress');
     btn.disabled = true; btn.textContent = 'Uploading…';
 
     canvas.toBlob(async blob => {
@@ -937,25 +1118,42 @@
         btn.disabled = false; btn.textContent = 'Upload Photo ✓';
         return;
       }
-      const formData = new FormData();
-      formData.append('photo', blob, 'profile.jpg');
       try {
-        const res = await fetch('/api/about/photo', {
-          method:  'POST',
-          headers: getAuthHeaders(),
-          body:    formData
+        const sig = await getCloudinarySignature('swastik/about');
+        if (!sig) return;
+
+        if (progContainer) {
+          progContainer.innerHTML = `
+            <div class="upload-progress-item">
+              <div class="upload-progress-meta"><span>profile.jpg</span><span class="pct">0%</span></div>
+              <div class="upload-progress-bar"><div class="upload-progress-fill"></div></div>
+            </div>`;
+        }
+        const fillEl = progContainer?.querySelector('.upload-progress-fill');
+        const pctEl = progContainer?.querySelector('.pct');
+
+        const uploaded = await uploadBlobToCloudinary(blob, 'profile.jpg', sig, (pct) => {
+          if (fillEl) fillEl.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `${pct}%`;
+        });
+
+        const res = await fetch('/api/about', {
+          method: 'PUT',
+          headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ photoUrl: uploaded.url, photoPublicId: uploaded.publicId })
         });
         if (handleUnauthorized(res)) return;
         const data = await res.json();
         if (data.success) {
           showToast('✅ Photo uploaded!', 'success');
-          document.getElementById('aboutPhotoPreview').src = data.photoUrl + '?t=' + Date.now();
+          document.getElementById('aboutPhotoPreview').src = uploaded.url;
           cancelCrop();
+          if (progContainer) progContainer.innerHTML = '';
         } else {
           showToast('❌ ' + data.message, 'error');
         }
-      } catch {
-        showToast('❌ Upload failed.', 'error');
+      } catch (err) {
+        showToast('❌ ' + (err.message || 'Upload failed.'), 'error');
       }
       btn.disabled = false; btn.textContent = 'Upload Photo ✓';
     }, 'image/jpeg', 0.92);

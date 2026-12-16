@@ -40,7 +40,7 @@
     document.getElementById('detailGrid').innerHTML = `
       <div>
         <div class="gallery-main" id="galleryMain">
-          <img id="mainImg" src="${escapeHtml(getPropertyImageUrl(images[0], 'auto=format&fit=crop&w=1200&q=85'))}" alt="${escapeHtml(p.title)}" data-fallback="property" />
+          <img id="mainImg" src="${escapeHtml(getPropertyImageUrl(images[0], 'auto=format&fit=crop&w=1200&q=85', false, 'f_auto,q_auto,w_1200'))}" alt="${escapeHtml(p.title)}" data-fallback="property" />
           ${images.length > 1 ? `
           <button type="button" class="gallery-nav prev" id="galleryPrevBtn">&#8592;</button>
           <button type="button" class="gallery-nav next" id="galleryNextBtn">&#8594;</button>` : ''}
@@ -49,7 +49,7 @@
         <div class="gallery-thumbs" id="galleryThumbs">
           ${images.map((img, i) => `
             <div class="gallery-thumb ${i === 0 ? 'active' : ''}" data-thumb-index="${i}" id="thumb-${i}">
-              <img src="${escapeHtml(getPropertyImageUrl(img, 'auto=format&fit=crop&w=200&h=150'))}" alt="View ${i + 1}" data-fallback="property" />
+              <img src="${escapeHtml(getPropertyImageUrl(img, 'auto=format&fit=crop&w=200&h=150', false, 'f_auto,q_auto,w_200'))}" alt="View ${i + 1}" data-fallback="property" />
             </div>`).join('')}
         </div>` : ''}
 
@@ -157,7 +157,7 @@
   function goToImage(index) {
     currentImageIndex = index;
     const images = property.images;
-    const src = getPropertyImageUrl(images[index], 'auto=format&fit=crop&w=1200&q=85');
+    const src = getPropertyImageUrl(images[index], 'auto=format&fit=crop&w=1200&q=85', false, 'f_auto,q_auto,w_1200');
     const mainImg = document.getElementById('mainImg');
     if (mainImg) {
       mainImg.style.opacity = '0';

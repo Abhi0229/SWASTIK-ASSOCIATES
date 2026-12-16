@@ -21,7 +21,8 @@ const PropertySchema = new mongoose.Schema({
   },
   parking: { type: Boolean, default: false },
   amenities: [{ type: String }], // ["Lift", "Security", "Power Backup", etc.]
-  images: [{ type: String }],    // Array of Unsplash URLs
+  images: [{ type: String }],    // Array of Cloudinary/HTTPS image URLs
+  imagePublicIds: [{ type: String }], // Parallel array of Cloudinary public_ids
   status: {
     type: String,
     enum: ['Available', 'Sold', 'Rented'],

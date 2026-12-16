@@ -2,10 +2,8 @@ const express = require('express');
 const router = express.Router();
 const AboutProfile = require('../models/AboutProfile');
 const { authMiddleware } = require('../middleware/auth');
-const { createImageUpload, deleteUploadedFile } = require('../middleware/upload');
+const { deleteCloudinaryAsset } = require('../config/cloudinary');
 const { validateAboutUpdate } = require('../middleware/validate');
-
-const upload = createImageUpload('profile', 5 * 1024 * 1024);
 
 // GET /api/about — public
 router.get('/', async (req, res) => {
@@ -18,10 +16,10 @@ router.get('/', async (req, res) => {
   }
 });
 
-// PUT /api/about — update text fields (admin)
+// PUT /api/about — update profile fields and/or Cloudinary photo (admin)
 router.put('/', authMiddleware, validateAboutUpdate, async (req, res) => {
   try {
-    const fields = ['name', 'tag', 'role', 'bio'];
+    const fields = ['name', 'tag', 'role', 'bio', 'photoUrl', 'photoPublicId'];
     const update = {};
     fields.forEach(f => {
       if (req.body[f] !== undefined) update[f] = String(req.body[f]).trim();
@@ -32,36 +30,14 @@ router.put('/', authMiddleware, validateAboutUpdate, async (req, res) => {
     if (!profile) {
       profile = await AboutProfile.create(update);
     } else {
+      if (update.photoPublicId && profile.photoPublicId && update.photoPublicId !== profile.photoPublicId) {
+        await deleteCloudinaryAsset(profile.photoPublicId);
+      }
       Object.assign(profile, update);
       await profile.save();
     }
 
     res.json({ success: true, data: profile });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// POST /api/about/photo — upload profile photo (admin)
-router.post('/photo', authMiddleware, upload.single('photo'), async (req, res) => {
-  try {
-    if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded' });
-
-    const photoUrl = '/uploads/' + req.file.filename;
-    let profile = await AboutProfile.findOne();
-
-    if (profile && profile.photoUrl) {
-      deleteUploadedFile(profile.photoUrl);
-    }
-
-    if (!profile) {
-      profile = await AboutProfile.create({ photoUrl });
-    } else {
-      profile.photoUrl = photoUrl;
-      await profile.save();
-    }
-
-    res.json({ success: true, photoUrl });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

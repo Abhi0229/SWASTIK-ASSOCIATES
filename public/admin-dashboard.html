@@ -167,6 +167,7 @@
               <input type="file" id="pImagesInput" multiple accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none" />
             </div>
             <div id="pImagePreviews" class="img-preview-grid"></div>
+            <div id="pUploadProgress" class="upload-progress-list"></div>
           </div>
           <div class="form-group">
             <label>Amenities (comma-separated)</label>
@@ -283,7 +284,8 @@
             <label style="font-size:0.78rem;color:var(--gray);display:block;margin-bottom:0.25rem">Vertical position</label>
             <input type="range" id="cropY" min="-200" max="200" step="1" value="0" style="width:100%;margin-bottom:0.75rem">
             <button type="button" class="btn btn-gold" style="width:100%;margin-bottom:0.5rem" id="uploadPhotoBtn">Upload Photo ✓</button>
-            <button type="button" class="btn btn-outline" style="width:100%;font-size:0.82rem" id="cancelCropBtn">Cancel</button>
+            <div id="aUploadProgress" class="upload-progress-list"></div>
+            <button type="button" class="btn btn-outline" style="width:100%;font-size:0.82rem;margin-top:0.5rem" id="cancelCropBtn">Cancel</button>
           </div>
 
           <button type="button" class="btn btn-outline" style="font-size:0.83rem;width:100%" id="selectPhotoBtn">📷 Select Photo</button>
@@ -418,6 +420,7 @@
             <input type="file" id="eImagesInput" multiple accept="image/jpeg,image/jpg,image/png,image/webp" style="display:none" />
           </div>
           <div id="eNewImagePreviews" class="img-preview-grid" style="margin-top:0.75rem"></div>
+          <div id="eUploadProgress" class="upload-progress-list"></div>
         </div>
         <div class="form-group"><label>Amenities (comma-separated)</label><input type="text" id="eAmenities" /></div>
         <div style="display:flex;gap:2rem;margin-bottom:1.5rem;flex-wrap:wrap">

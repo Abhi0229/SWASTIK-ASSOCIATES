@@ -17,7 +17,7 @@ const connectDB = require('./config/db');
 const { validateSecurityConfig } = require('./middleware/auth');
 const { apiLimiter, publicFormLimiter } = require('./middleware/rateLimit');
 const { isSpamSubmission, normalizePhone, validateEnquiry } = require('./middleware/validate');
-const { PUBLIC_DIR, UPLOADS_DIR } = require('./middleware/upload');
+const { PUBLIC_DIR } = require('./config/cloudinary');
 const Enquiry = require('./models/Enquiry');
 
 // Enforce required secrets in production before registering routes
@@ -72,9 +72,8 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 app.use(mongoSanitize());
 
-// Serve frontend static files & uploaded images
+// Serve frontend static files
 app.use(express.static(PUBLIC_DIR));
-app.use('/uploads', express.static(UPLOADS_DIR));
 
 // Rate limit general API traffic
 app.use('/api', apiLimiter);
@@ -99,6 +98,7 @@ app.use('/api/auth',       require('./routes/auth'));
 app.use('/api/settings',   require('./routes/settings'));
 app.use('/api/feedback',   require('./routes/feedback'));
 app.use('/api/about',      require('./routes/about'));
+app.use('/api/upload',     require('./routes/upload'));
 
 // Enquiry Route (with rate limit, honeypot + time-to-submit check, and validation)
 app.post('/api/enquiry', publicFormLimiter, (req, res, next) => {
