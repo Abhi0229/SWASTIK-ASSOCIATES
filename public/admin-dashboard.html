@@ -61,6 +61,10 @@
 
   <!-- MAIN CONTENT -->
   <main class="admin-main">
+    <div id="reraWarningBanner" class="rera-warning-banner" style="display:none">
+      <span>⚠️ Add your MahaRERA agent registration number — required when advertising property in Maharashtra.</span>
+      <button type="button" class="btn btn-sm btn-outline" data-tab="settings" style="margin-left:auto">Add in Site Settings →</button>
+    </div>
 
     <!-- ── DASHBOARD TAB ── -->
     <div id="tabDashboard">
@@ -176,6 +180,10 @@
           <div class="form-group">
             <label>Amenities (comma-separated)</label>
             <input type="text" id="pAmenities" placeholder="Lift, Security, Power Backup, Gym, Swimming Pool" />
+          </div>
+          <div class="form-group">
+            <label>MahaRERA Project Reg. No. (optional)</label>
+            <input type="text" id="pReraProjectNumber" placeholder="e.g. P51800012345" maxlength="100" />
           </div>
           <div style="display:flex;gap:2rem;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap">
             <label class="toggle-switch">
@@ -394,9 +402,14 @@
               <label>😊 Happy Clients</label>
               <input type="number" id="sHappyClients" placeholder="1000" min="0" required />
             </div>
+          <div class="form-row">
             <div class="form-group">
               <label>📍 Prime Localities</label>
               <input type="number" id="sPrimeLocalities" placeholder="5" min="0" required />
+            </div>
+            <div class="form-group">
+              <label>🏛️ MahaRERA Agent Reg. No.</label>
+              <input type="text" id="sReraAgentNumber" placeholder="e.g. A51800012345" maxlength="100" />
             </div>
           </div>
           <button type="submit" class="btn btn-gold" id="saveSettingsBtn">💾 Save Settings</button>
@@ -467,6 +480,7 @@
           <div id="eUploadProgress" class="upload-progress-list"></div>
         </div>
         <div class="form-group"><label>Amenities (comma-separated)</label><input type="text" id="eAmenities" /></div>
+        <div class="form-group"><label>MahaRERA Project Reg. No. (optional)</label><input type="text" id="eReraProjectNumber" placeholder="e.g. P51800012345" maxlength="100" /></div>
         <div style="display:flex;gap:2rem;margin-bottom:1.5rem;flex-wrap:wrap">
           <label class="toggle-switch">
             <input type="checkbox" id="eParking" />

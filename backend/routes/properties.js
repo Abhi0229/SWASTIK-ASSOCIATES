@@ -9,7 +9,7 @@ const { validatePropertyCreate, validatePropertyUpdate, isSafeImageUrl } = requi
 const ALLOWED_FIELDS = [
   'title', 'description', 'price', 'priceLabel', 'locality',
   'type', 'category', 'bhk', 'area', 'furnishing',
-  'parking', 'amenities', 'status', 'featured'
+  'parking', 'amenities', 'status', 'featured', 'reraProjectNumber'
 ];
 
 function buildPropertyPayload(body) {

@@ -126,10 +126,39 @@ const fadeObserver = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.fade-up').forEach(el => fadeObserver.observe(el));
 
-// ── Dynamic Copyright Year ──
-document.addEventListener('DOMContentLoaded', () => {
+// ── Dynamic Copyright Year & MahaRERA Footer Info ──
+let _cachedSiteSettingsPromise = null;
+function fetchPublicSiteSettings() {
+  if (!_cachedSiteSettingsPromise) {
+    _cachedSiteSettingsPromise = fetch('/api/settings')
+      .then(r => r.json())
+      .then(d => (d && d.success ? d.data : null))
+      .catch(() => null);
+  }
+  return _cachedSiteSettingsPromise;
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
   const yr = String(new Date().getFullYear());
   document.querySelectorAll('.js-year').forEach(el => { el.textContent = yr; });
+
+  const footerReraEls = document.querySelectorAll('.js-rera-footer');
+  const aboutReraEl = document.getElementById('aboutReraBadge');
+  if (footerReraEls.length || aboutReraEl) {
+    const settings = await fetchPublicSiteSettings();
+    const reraNum = settings && settings.reraAgentNumber ? String(settings.reraAgentNumber).trim() : '';
+    if (reraNum) {
+      const reraHtml = `MahaRERA Agent Reg. No.: <strong>${escapeHtml(reraNum)}</strong> · <a href="https://maharera.mahaonline.gov.in" target="_blank" rel="noopener noreferrer">maharera.mahaonline.gov.in</a>`;
+      footerReraEls.forEach(el => {
+        el.innerHTML = reraHtml;
+        el.style.display = 'block';
+      });
+      if (aboutReraEl) {
+        aboutReraEl.innerHTML = `🏛️ ${reraHtml}`;
+        aboutReraEl.style.display = 'inline-flex';
+      }
+    }
+  }
 });
 
 function observeNewFadeElements() {
@@ -199,6 +228,7 @@ function renderPropertyCard(p) {
           <div class="card-spec"><span class="card-spec-icon">📐</span><span>${escapeHtml(p.area)} sq.ft</span></div>
           ${p.parking ? '<div class="card-spec"><span class="card-spec-icon">🚗</span><span>Parking</span></div>' : ''}
         </div>
+        ${p.reraProjectNumber ? `<div class="card-rera">MahaRERA Project: ${escapeHtml(p.reraProjectNumber)}</div>` : ''}
       </div>
       <div class="card-footer">
         <a href="${escapeHtml(detailHref)}" class="btn btn-gold btn-sm btn-full">View Details →</a>

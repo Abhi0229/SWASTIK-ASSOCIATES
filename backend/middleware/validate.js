@@ -138,6 +138,7 @@ const propertyRules = (isUpdate) => [
     .custom((arr) => arr.every(isSafeImageUrl)).withMessage('Image URLs must start with https:// or /'),
   body('imagePublicIds').optional().isArray({ max: 10 }).withMessage('Maximum 10 image public IDs allowed')
     .custom((arr) => arr.every(id => typeof id === 'string' && id.length <= 300)).withMessage('Invalid image public ID'),
+  body('reraProjectNumber').optional({ values: 'falsy' }).isString().trim().isLength({ max: 100 }).withMessage('RERA project number max 100 characters'),
   handleValidationErrors
 ];
 
@@ -156,6 +157,7 @@ const validateSettingsUpdate = [
   body('yearsExperience').optional().isInt({ min: 0 }).withMessage('Invalid yearsExperience'),
   body('happyClients').optional().isInt({ min: 0 }).withMessage('Invalid happyClients'),
   body('primeLocalities').optional().isInt({ min: 0 }).withMessage('Invalid primeLocalities'),
+  body('reraAgentNumber').optional({ values: 'falsy' }).isString().trim().isLength({ max: 100 }).withMessage('MahaRERA registration number max 100 characters'),
   handleValidationErrors
 ];
 

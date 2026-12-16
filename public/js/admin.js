@@ -70,6 +70,7 @@
     loadPropertiesTable();
     loadPendingBadge();
     loadNewEnquiriesBadge();
+    checkReraBanner();
   });
 
   function bindStaticListeners() {
@@ -622,6 +623,7 @@
         parking:     document.getElementById('pParking').checked,
         featured:    document.getElementById('pFeatured').checked,
         amenities:   document.getElementById('pAmenities').value,
+        reraProjectNumber: document.getElementById('pReraProjectNumber').value.trim(),
         images:      uploaded.map(u => u.url),
         imagePublicIds: uploaded.map(u => u.publicId)
       };
@@ -665,6 +667,7 @@
     document.getElementById('eBhk').value         = p.bhk || '';
     document.getElementById('eDescription').value = p.description || '';
     document.getElementById('eAmenities').value   = (p.amenities || []).join(', ');
+    document.getElementById('eReraProjectNumber').value = p.reraProjectNumber || '';
     document.getElementById('eParking').checked   = !!p.parking;
     document.getElementById('eFeatured').checked  = !!p.featured;
 
@@ -738,6 +741,7 @@
         parking:     document.getElementById('eParking').checked,
         featured:    document.getElementById('eFeatured').checked,
         amenities:   document.getElementById('eAmenities').value,
+        reraProjectNumber: document.getElementById('eReraProjectNumber').value.trim(),
         images:      [...keptUrls, ...newlyUploaded.map(u => u.url)],
         imagePublicIds: [...keptPublicIds, ...newlyUploaded.map(u => u.publicId)]
       };
@@ -857,6 +861,23 @@
      SITE SETTINGS
      ============================================================ */
 
+  function updateReraBanner(reraAgentNumber) {
+    const banner = document.getElementById('reraWarningBanner');
+    if (!banner) return;
+    const hasNum = Boolean(reraAgentNumber && String(reraAgentNumber).trim());
+    banner.style.display = hasNum ? 'none' : 'flex';
+  }
+
+  async function checkReraBanner() {
+    try {
+      const res = await fetch('/api/settings');
+      const data = await res.json();
+      if (data.success && data.data) {
+        updateReraBanner(data.data.reraAgentNumber);
+      }
+    } catch {}
+  }
+
   async function loadSettings() {
     try {
       const res  = await fetch('/api/settings');
@@ -867,6 +888,8 @@
         document.getElementById('sYearsExperience').value  = s.yearsExperience;
         document.getElementById('sHappyClients').value     = s.happyClients;
         document.getElementById('sPrimeLocalities').value  = s.primeLocalities;
+        document.getElementById('sReraAgentNumber').value  = s.reraAgentNumber || '';
+        updateReraBanner(s.reraAgentNumber);
       }
     } catch (err) {
       showToast('❌ Could not load settings.', 'error');
@@ -884,6 +907,7 @@
         yearsExperience:  document.getElementById('sYearsExperience').value,
         happyClients:     document.getElementById('sHappyClients').value,
         primeLocalities:  document.getElementById('sPrimeLocalities').value,
+        reraAgentNumber:  document.getElementById('sReraAgentNumber').value.trim()
       };
       const res = await fetch('/api/settings', {
         method: 'PUT',
@@ -893,7 +917,8 @@
       if (handleUnauthorized(res)) return;
       const data = await res.json();
       if (data.success) {
-        showToast('✅ Settings saved! Homepage stats updated.');
+        updateReraBanner(body.reraAgentNumber);
+        showToast('✅ Settings saved! Homepage stats and RERA details updated.');
       } else {
         showToast('❌ ' + data.message, 'error');
       }

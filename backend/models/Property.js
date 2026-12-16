@@ -29,6 +29,7 @@ const PropertySchema = new mongoose.Schema({
     default: 'Available'
   },
   featured: { type: Boolean, default: false },
+  reraProjectNumber: { type: String, trim: true, default: '' },
   createdAt: { type: Date, default: Date.now }
 });
 

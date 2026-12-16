@@ -69,7 +69,10 @@ if (document.getElementById('propertiesGrid')) {
     const grid = document.getElementById('propertiesGrid');
     if (!grid) return;
     if (!properties.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏠</div><h3>No properties found</h3><p>Try adjusting your filters to see more listings.</p><button class="btn btn-gold" id="emptyClearBtn" style="margin-top:1rem">Clear Filters</button></div>`;
+      const hasAny = allProperties.length > 0;
+      grid.innerHTML = hasAny
+        ? `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏠</div><h3>No matching properties found</h3><p>Try adjusting your filters to see more listings.</p><button class="btn btn-gold" id="emptyClearBtn" style="margin-top:1rem">Clear Filters</button></div>`
+        : `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏠</div><h3>No properties listed yet</h3><p>Check back soon or contact Swastik Associates directly for current availability.</p><a href="contact.html" class="btn btn-gold" style="margin-top:1rem">Contact Us</a></div>`;
       const emptyBtn = document.getElementById('emptyClearBtn');
       if (emptyBtn) emptyBtn.addEventListener('click', clearFilters);
       return;
@@ -125,15 +128,6 @@ if (document.getElementById('propertiesGrid')) {
     applyFilters();
   };
 
-  const getFallbackData = () => [
-    { _id: '1', title: '3 BHK Apartment, Andheri West', priceLabel: '₹95 Lakh', price: 9500000, locality: 'Andheri', type: 'Residential', category: 'Buy', bhk: '3 BHK', area: 1250, status: 'Available', images: ['https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=800&auto=format&fit=crop'], featured: true },
-    { _id: '2', title: 'Premium 2 BHK, Juhu Beach', priceLabel: '₹65,000/month', price: 65000, locality: 'Juhu', type: 'Residential', category: 'Rent', bhk: '2 BHK', area: 900, status: 'Available', images: ['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&auto=format&fit=crop'], featured: true },
-    { _id: '3', title: 'Office Space, Vile Parle East', priceLabel: '₹45,000/month', price: 45000, locality: 'Vile Parle', type: 'Commercial', category: 'Rent', bhk: 'Office Space', area: 800, status: 'Available', images: ['https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop'], featured: true },
-    { _id: '4', title: '1 BHK, Santacruz West', priceLabel: '₹28,000/month', price: 28000, locality: 'Santacruz', type: 'Residential', category: 'Rent', bhk: '1 BHK', area: 550, status: 'Available', images: ['https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800&auto=format&fit=crop'], featured: false },
-    { _id: '5', title: '4 BHK Penthouse, Bandra West', priceLabel: '₹4.5 Crore', price: 45000000, locality: 'Bandra', type: 'Residential', category: 'Buy', bhk: '4 BHK', area: 2800, status: 'Available', images: ['https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800&auto=format&fit=crop'], featured: true },
-    { _id: '6', title: 'Commercial Showroom, Andheri Link Road', priceLabel: '₹1.8 Crore', price: 18000000, locality: 'Andheri', type: 'Commercial', category: 'Buy', bhk: 'Showroom', area: 1100, status: 'Available', images: ['https://images.unsplash.com/photo-1497366811353-6870744d04b2?w=800&auto=format&fit=crop'], featured: true },
-  ];
-
   document.addEventListener('DOMContentLoaded', async () => {
     readURLParams();
 
@@ -147,9 +141,9 @@ if (document.getElementById('propertiesGrid')) {
     try {
       const res = await fetch('/api/properties');
       const data = await res.json();
-      allProperties = data.success ? data.data : getFallbackData();
+      allProperties = (data.success && Array.isArray(data.data)) ? data.data : [];
     } catch (e) {
-      allProperties = getFallbackData();
+      allProperties = [];
     }
     applyFilters();
   });

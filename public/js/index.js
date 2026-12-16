@@ -33,20 +33,14 @@ function handleHeroSearch() {
 
 async function loadSiteStats() {
   try {
-    const res = await fetch('/api/settings');
-    const data = await res.json();
-    if (data.success && data.data) {
-      const s = data.data;
-      animateCounter(document.getElementById('statPropertiesListed'), s.propertiesListed);
-      animateCounter(document.getElementById('statYearsExperience'), s.yearsExperience);
-      animateCounter(document.getElementById('statHappyClients'), s.happyClients);
-      animateCounter(document.getElementById('statPrimeLocalities'), s.primeLocalities);
-    }
+    const s = await fetchPublicSiteSettings();
+    if (!s) return;
+    animateCounter(document.getElementById('statPropertiesListed'), s.propertiesListed);
+    animateCounter(document.getElementById('statYearsExperience'), s.yearsExperience);
+    animateCounter(document.getElementById('statHappyClients'), s.happyClients);
+    animateCounter(document.getElementById('statPrimeLocalities'), s.primeLocalities);
   } catch (e) {
-    animateCounter(document.getElementById('statPropertiesListed'), 500);
-    animateCounter(document.getElementById('statYearsExperience'), 15);
-    animateCounter(document.getElementById('statHappyClients'), 1000);
-    animateCounter(document.getElementById('statPrimeLocalities'), 5);
+    /* keep 0 if settings unavailable */
   }
 }
 
@@ -94,29 +88,23 @@ async function loadTestimonials() {
         </div>`;
       }).join('');
     } else {
-      grid.innerHTML = renderFallbackTestimonials();
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1;padding:2.5rem 1.5rem">
+          <div class="empty-state-icon">💬</div>
+          <h3>No client reviews published yet</h3>
+          <p>Be the first to share your experience with Swastik Associates.</p>
+          <a href="feedback.html" class="btn btn-gold btn-sm" style="margin-top:1rem">Leave a Review</a>
+        </div>`;
     }
   } catch (e) {
-    grid.innerHTML = renderFallbackTestimonials();
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1;padding:2.5rem 1.5rem">
+        <div class="empty-state-icon">💬</div>
+        <h3>Reviews temporarily unavailable</h3>
+        <p>Please check back shortly or share your feedback.</p>
+      </div>`;
   }
   if (typeof observeNewFadeElements === 'function') observeNewFadeElements();
-}
-
-function renderFallbackTestimonials() {
-  const fallback = [
-    { clientName: 'Ramesh Shah', location: 'Andheri West, Mumbai', initials: 'RS', rating: 5, message: 'Mahendra bhai found us a beautiful 3 BHK in Andheri within just two weeks. The entire process was smooth, transparent, and stress-free. Highly recommend Swastik Associates!' },
-    { clientName: 'Priya Mehta', location: 'Vile Parle East, Mumbai', initials: 'PM', rating: 5, message: 'We were looking for an office space in Vile Parle for months. Swastik Associates got us the perfect setup in our budget. Mahendra ji personally handled all the paperwork!' },
-    { clientName: 'Arjun Kapoor', location: 'Bandra West, Mumbai', initials: 'AK', rating: 5, message: "Sold my flat in Bandra at 8% above asking price thanks to Swastik Associates' market expertise. Zero hidden charges, full transparency. Simply the best!" },
-  ];
-  return fallback.map((t, i) => `
-    <div class="testimonial-card fade-up${i > 0 ? ` fade-up-delay-${i}` : ''}">
-      <div class="testimonial-stars">${'★'.repeat(t.rating)}</div>
-      <p class="testimonial-text">"${escapeHtml(t.message)}"</p>
-      <div class="testimonial-author">
-        <div class="testimonial-avatar">${escapeHtml(t.initials)}</div>
-        <div><p class="testimonial-name">${escapeHtml(t.clientName)}</p><p class="testimonial-location">${escapeHtml(t.location)}</p></div>
-      </div>
-    </div>`).join('');
 }
 
 async function loadFeaturedProperties() {
@@ -128,18 +116,20 @@ async function loadFeaturedProperties() {
     if (data.success && Array.isArray(data.data) && data.data.length > 0) {
       grid.innerHTML = data.data.slice(0, 6).map(p => renderPropertyCard(p)).join('');
     } else {
-      grid.innerHTML = renderFallbackCards();
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1;padding:3rem 1.5rem">
+          <div class="empty-state-icon">🏠</div>
+          <h3>No properties listed yet</h3>
+          <p>New residential and commercial listings are added regularly. Reach out directly for current availability.</p>
+          <a href="contact.html" class="btn btn-gold btn-sm" style="margin-top:1rem">Contact Us</a>
+        </div>`;
     }
   } catch (e) {
-    grid.innerHTML = renderFallbackCards();
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1;padding:3rem 1.5rem">
+        <div class="empty-state-icon">🏠</div>
+        <h3>No properties listed yet</h3>
+        <p>Unable to load listings right now. Please try again shortly.</p>
+      </div>`;
   }
-}
-
-function renderFallbackCards() {
-  const fallback = [
-    { _id: '1', title: '3 BHK Apartment — Andheri West', priceLabel: '₹95 Lakh', locality: 'Andheri', type: 'Residential', category: 'Buy', bhk: '3 BHK', area: 1250, status: 'Available', images: ['https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=800&auto=format&fit=crop'] },
-    { _id: '2', title: 'Premium 2 BHK — Juhu Beach Area', priceLabel: '₹65,000/month', locality: 'Juhu', type: 'Residential', category: 'Rent', bhk: '2 BHK', area: 900, status: 'Available', images: ['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&auto=format&fit=crop'] },
-    { _id: '3', title: 'Prime Office Space — Vile Parle', priceLabel: '₹45,000/month', locality: 'Vile Parle', type: 'Commercial', category: 'Rent', bhk: 'Office Space', area: 800, status: 'Available', images: ['https://images.unsplash.com/photo-1497366216548-37526070297c?w=800&auto=format&fit=crop'] },
-  ];
-  return fallback.map(p => renderPropertyCard(p)).join('');
 }

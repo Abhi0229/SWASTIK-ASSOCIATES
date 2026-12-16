@@ -18,17 +18,38 @@
 
   async function loadProperty(id) {
     try {
-      const res = await fetch(`/api/properties/${encodeURIComponent(id)}`);
-      const data = await res.json();
-      property = data.success ? data.data : getFallbackProperty(id);
+      const [propRes, settings] = await Promise.all([
+        fetch(`/api/properties/${encodeURIComponent(id)}`),
+        fetchPublicSiteSettings()
+      ]);
+      const data = await propRes.json();
+      if (!propRes.ok || !data.success || !data.data) {
+        renderNotFound();
+        return;
+      }
+      property = data.data;
+      renderDetail(settings);
     } catch (e) {
-      property = getFallbackProperty(id);
+      renderNotFound();
     }
-    renderDetail();
   }
 
-  function renderDetail() {
+  function renderNotFound() {
+    document.getElementById('pageTitle').textContent = 'Property Not Found — Swastik Associates';
+    document.getElementById('headerTitle').textContent = 'Property Unavailable';
+    document.getElementById('breadcrumbTitle').textContent = 'Not Found';
+    document.getElementById('detailGrid').innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">🏠</div>
+        <h3>Property not found</h3>
+        <p>This listing may have been removed or is currently unavailable.</p>
+        <a href="properties.html" class="btn btn-gold" style="margin-top:1rem">Browse All Properties</a>
+      </div>`;
+  }
+
+  function renderDetail(siteSettings) {
     const p = property;
+    const reraAgent = siteSettings && siteSettings.reraAgentNumber ? String(siteSettings.reraAgentNumber).trim() : '';
     document.getElementById('pageTitle').textContent = `${p.title} — Swastik Associates`;
     document.getElementById('headerTitle').textContent = p.title;
     document.getElementById('breadcrumbTitle').textContent = p.title.length > 40 ? p.title.substring(0, 40) + '…' : p.title;
@@ -62,6 +83,11 @@
           <h2 style="font-size:1.5rem;color:var(--navy);margin-bottom:0.5rem">${escapeHtml(p.title)}</h2>
           <span class="detail-locality">📍 ${escapeHtml(p.locality)}, Mumbai</span>
           <div class="detail-price">${escapeHtml(p.priceLabel)}</div>
+          ${(p.reraProjectNumber || reraAgent) ? `
+          <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.85rem">
+            ${p.reraProjectNumber ? `<span class="rera-badge">🏢 MahaRERA Project Reg. No.: <strong>${escapeHtml(p.reraProjectNumber)}</strong></span>` : ''}
+            ${reraAgent ? `<span class="rera-badge">🏛️ MahaRERA Agent Reg. No.: <strong>${escapeHtml(reraAgent)}</strong> · <a href="https://maharera.mahaonline.gov.in" target="_blank" rel="noopener noreferrer">maharera.mahaonline.gov.in</a></span>` : ''}
+          </div>` : ''}
 
           <div class="specs-grid" style="margin-top:1.5rem">
             <div class="spec-item"><span class="spec-label">Area</span><span class="spec-value">${escapeHtml(p.area)} sq.ft</span></div>
@@ -95,7 +121,7 @@
             <input type="text" id="enqWebsite" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
             <div class="form-group">
               <label for="enqName">Your Name *</label>
-              <input type="text" id="enqName" placeholder="Ramesh Shah" maxlength="100" required />
+              <input type="text" id="enqName" placeholder="Your full name" maxlength="100" required />
             </div>
             <div class="form-group">
               <label for="enqPhone">Phone Number *</label>
@@ -228,22 +254,5 @@
 
     btn.disabled = false;
     btn.textContent = 'Send Enquiry 🚀';
-  }
-
-  function getFallbackProperty(id) {
-    return {
-      _id: id,
-      title: '3 BHK Spacious Apartment in Andheri West',
-      description: 'A beautifully designed 3 BHK apartment in the heart of Andheri West. This premium residence offers an open floor plan with abundant natural light, modern kitchen with granite countertops, and stunning city views.',
-      price: 9500000, priceLabel: '₹95 Lakh',
-      locality: 'Andheri', type: 'Residential', category: 'Buy',
-      bhk: '3 BHK', area: 1250, furnishing: 'Semi-Furnished', parking: true,
-      amenities: ['Lift', 'Security', 'Power Backup', 'Gym', 'Swimming Pool'],
-      images: [
-        'https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=800',
-        'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
-      ],
-      status: 'Available', featured: true
-    };
   }
 })();
