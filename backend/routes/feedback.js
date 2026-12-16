@@ -5,6 +5,7 @@ const Feedback = require('../models/Feedback');
 const { authMiddleware } = require('../middleware/auth');
 const { publicFormLimiter } = require('../middleware/rateLimit');
 const { isSpamSubmission, validateFeedback } = require('../middleware/validate');
+const { sendReviewNotification } = require('../config/mailer');
 
 // GET /api/feedback?status=approved  — public
 // GET /api/feedback                   — admin only (returns all statuses)
@@ -41,6 +42,7 @@ router.post('/', publicFormLimiter, (req, res, next) => {
       message: String(req.body.message).trim(),
       rating: Number(req.body.rating)
     });
+    await sendReviewNotification(feedback);
     res.status(201).json({ success: true, data: feedback });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });

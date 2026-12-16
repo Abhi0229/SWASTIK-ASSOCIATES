@@ -15,10 +15,8 @@ const helmet = require('helmet');
 const mongoSanitize = require('express-mongo-sanitize');
 const connectDB = require('./config/db');
 const { validateSecurityConfig } = require('./middleware/auth');
-const { apiLimiter, publicFormLimiter } = require('./middleware/rateLimit');
-const { isSpamSubmission, normalizePhone, validateEnquiry } = require('./middleware/validate');
+const { apiLimiter } = require('./middleware/rateLimit');
 const { PUBLIC_DIR } = require('./config/cloudinary');
-const Enquiry = require('./models/Enquiry');
 
 // Enforce required secrets in production before registering routes
 validateSecurityConfig();
@@ -99,35 +97,7 @@ app.use('/api/settings',   require('./routes/settings'));
 app.use('/api/feedback',   require('./routes/feedback'));
 app.use('/api/about',      require('./routes/about'));
 app.use('/api/upload',     require('./routes/upload'));
-
-// Enquiry Route (with rate limit, honeypot + time-to-submit check, and validation)
-app.post('/api/enquiry', publicFormLimiter, (req, res, next) => {
-  if (isSpamSubmission(req.body)) {
-    return res.status(200).json({ success: true, message: 'Enquiry submitted successfully!' });
-  }
-  return next();
-}, validateEnquiry, async (req, res) => {
-  try {
-    const cleanPhone = normalizePhone(req.body.phone);
-    const enquiry = new Enquiry({
-      name: String(req.body.name).trim(),
-      phone: cleanPhone,
-      email: req.body.email ? String(req.body.email).trim() : '',
-      message: req.body.message ? String(req.body.message).trim() : '',
-      interestedIn: req.body.interestedIn ? String(req.body.interestedIn).trim() : '',
-      propertyId: req.body.propertyId ? String(req.body.propertyId).trim() : ''
-    });
-    await enquiry.save();
-
-    const msg = encodeURIComponent(
-      `Hello Mahendra ji! I am interested in: ${enquiry.interestedIn || 'a property'}.\nName: ${enquiry.name}\nPhone: ${enquiry.phone}\nMessage: ${enquiry.message}`
-    );
-    const whatsappLink = `https://wa.me/917977629263?text=${msg}`;
-    return res.json({ success: true, message: 'Enquiry submitted successfully!', whatsappLink });
-  } catch (err) {
-    return res.status(400).json({ success: false, message: err.message });
-  }
-});
+app.use('/api/enquiry',    require('./routes/enquiry'));
 
 // Health check
 app.get('/api/health', (req, res) => {

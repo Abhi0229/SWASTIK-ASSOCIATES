@@ -187,6 +187,7 @@
       email: document.getElementById('enqEmail').value,
       interestedIn: document.getElementById('enqInterest').value,
       message: document.getElementById('enqMessage').value,
+      propertyTitle,
       website: document.getElementById('enqWebsite').value,
       _formLoadedAt: formLoadedAt
     };

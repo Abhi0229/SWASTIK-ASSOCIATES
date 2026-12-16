@@ -69,6 +69,7 @@
     loadStats();
     loadPropertiesTable();
     loadPendingBadge();
+    loadNewEnquiriesBadge();
   });
 
   function bindStaticListeners() {
@@ -209,6 +210,39 @@
     // Site Settings tab
     const settingsForm = document.getElementById('settingsForm');
     if (settingsForm) settingsForm.addEventListener('submit', saveSettings);
+
+    // Enquiries tab
+    const enqSearch = document.getElementById('enqSearchInput');
+    const enqFilter = document.getElementById('enqStatusFilter');
+    const exportBtn = document.getElementById('exportEnquiriesBtn');
+    const enqTbody = document.getElementById('enquiriesTableBody');
+    const enqPag = document.getElementById('enqPagination');
+    let enqSearchTimer = null;
+
+    if (enqSearch) {
+      enqSearch.addEventListener('input', () => {
+        clearTimeout(enqSearchTimer);
+        enqSearchTimer = setTimeout(() => loadEnquiries(1), 250);
+      });
+    }
+    if (enqFilter) enqFilter.addEventListener('change', () => loadEnquiries(1));
+    if (exportBtn) exportBtn.addEventListener('click', exportEnquiriesCsv);
+    if (enqTbody) {
+      enqTbody.addEventListener('change', (e) => {
+        const sel = e.target.closest('select[data-enq-status]');
+        if (sel) updateEnquiryStatus(sel.dataset.enqStatus, sel.value);
+      });
+      enqTbody.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('button[data-enq-delete]');
+        if (delBtn) deleteEnquiry(delBtn.dataset.enqDelete);
+      });
+    }
+    if (enqPag) {
+      enqPag.addEventListener('click', (e) => {
+        const pBtn = e.target.closest('button[data-enq-page]');
+        if (pBtn) loadEnquiries(Number(pBtn.dataset.enqPage));
+      });
+    }
   }
 
   // ── Cloudinary Upload Pipeline (validate -> resize <= 1920px -> sign -> XHR with progress) ──
@@ -358,6 +392,7 @@
       dashboard: 'tabDashboard',
       add:       'tabAdd',
       all:       'tabAll',
+      enquiries: 'tabEnquiries',
       reviews:   'tabReviews',
       about:     'tabAbout',
       settings:  'tabSettings'
@@ -366,6 +401,7 @@
       dashboard: 'navDashboard',
       add:       'navAdd',
       all:       'navAll',
+      enquiries: 'navEnquiries',
       reviews:   'navReviews',
       about:     'navAbout',
       settings:  'navSettings'
@@ -378,10 +414,11 @@
       if (navEl) navEl.classList.toggle('active', t === tab);
     });
 
-    if (tab === 'all')      loadPropertiesTable();
-    if (tab === 'reviews')  loadReviews();
-    if (tab === 'about')    loadAboutProfile();
-    if (tab === 'settings') loadSettings();
+    if (tab === 'all')       loadPropertiesTable();
+    if (tab === 'enquiries') loadEnquiries(1);
+    if (tab === 'reviews')   loadReviews();
+    if (tab === 'about')     loadAboutProfile();
+    if (tab === 'settings')  loadSettings();
   }
 
   // ── Load Dashboard Stats ──
@@ -1163,5 +1200,213 @@
     _cropImg = null;
     document.getElementById('cropControls').style.display = 'none';
     document.getElementById('selectPhotoBtn').style.display = '';
+  }
+
+  /* ============================================================
+     ENQUIRIES TAB
+     ============================================================ */
+  let currentEnqPage = 1;
+
+  function updateNewEnquiriesBadge(count) {
+    const badge = document.getElementById('newEnquiriesBadge');
+    if (!badge) return;
+    if (count > 0) {
+      badge.textContent = count;
+      badge.style.display = 'inline';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  async function loadNewEnquiriesBadge() {
+    try {
+      const res = await fetch('/api/enquiry?limit=1', { headers: getAuthHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success) updateNewEnquiriesBadge(data.newCount || 0);
+    } catch {}
+  }
+
+  function formatWaDigits(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    return digits.length === 10 ? `91${digits}` : digits;
+  }
+
+  async function loadEnquiries(page = 1) {
+    currentEnqPage = page;
+    const tbody = document.getElementById('enquiriesTableBody');
+    const totalEl = document.getElementById('enqTotalCount');
+    const pagEl = document.getElementById('enqPagination');
+    if (!tbody) return;
+
+    const search = (document.getElementById('enqSearchInput')?.value || '').trim();
+    const status = document.getElementById('enqStatusFilter')?.value || '';
+
+    const params = new URLSearchParams({ page: String(page), limit: '20' });
+    if (search) params.set('search', search);
+    if (status) params.set('status', status);
+
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--gray)">Loading enquiries…</td></tr>';
+
+    try {
+      const res = await fetch(`/api/enquiry?${params.toString()}`, { headers: getAuthHeaders() });
+      if (handleUnauthorized(res)) return;
+      const data = await res.json();
+      if (!data.success) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--danger)">Failed to load enquiries.</td></tr>';
+        return;
+      }
+
+      updateNewEnquiriesBadge(data.newCount || 0);
+      if (totalEl) totalEl.textContent = `${data.total} enquir${data.total === 1 ? 'y' : 'ies'}`;
+
+      const rows = data.data || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:3rem;color:var(--gray)">No enquiries match your filter.</td></tr>';
+      } else {
+        tbody.innerHTML = rows.map(enq => {
+          const date = new Date(enq.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          const waNum = formatWaDigits(enq.phone);
+          const waText = encodeURIComponent(`Hello ${enq.name || ''}, regarding your enquiry with Swastik Associates`);
+          const propHtml = enq.propertyId
+            ? `<a href="property-detail.html?id=${encodeURIComponent(enq.propertyId)}" target="_blank" style="color:var(--gold-dark);font-weight:600;text-decoration:underline">${escapeHtml(enq.propertyTitle || 'View Property')}</a>`
+            : (enq.propertyTitle ? `<span>${escapeHtml(enq.propertyTitle)}</span>` : '<span style="color:var(--gray)">—</span>');
+
+          return `
+            <tr>
+              <td style="white-space:nowrap;font-size:0.8rem">${escapeHtml(date)}</td>
+              <td><strong>${escapeHtml(enq.name)}</strong></td>
+              <td style="font-size:0.82rem">
+                <div><a href="tel:${escapeHtml(enq.phone)}" style="color:var(--navy);font-weight:600">📞 ${escapeHtml(enq.phone)}</a></div>
+                ${enq.email ? `<div style="color:var(--gray);font-size:0.76rem">${escapeHtml(enq.email)}</div>` : ''}
+              </td>
+              <td style="font-size:0.82rem">
+                <div>${escapeHtml(enq.interestedIn || 'General')}</div>
+                <div>${propHtml}</div>
+              </td>
+              <td style="max-width:240px;font-size:0.82rem;white-space:normal;line-height:1.45">${escapeHtml(enq.message || '—')}</td>
+              <td>
+                <select data-enq-status="${escapeHtml(enq._id)}" style="padding:0.3rem 0.5rem;border:1px solid var(--gray-light);border-radius:6px;font-size:0.8rem;background:white">
+                  <option value="New" ${enq.status === 'New' ? 'selected' : ''}>New</option>
+                  <option value="Contacted" ${enq.status === 'Contacted' ? 'selected' : ''}>Contacted</option>
+                  <option value="Closed" ${enq.status === 'Closed' ? 'selected' : ''}>Closed</option>
+                </select>
+              </td>
+              <td style="white-space:nowrap">
+                <a href="https://wa.me/${escapeHtml(waNum)}?text=${waText}" target="_blank" class="action-btn edit" title="WhatsApp" style="text-decoration:none">💬</a>
+                <a href="tel:${escapeHtml(enq.phone)}" class="action-btn star" title="Call" style="text-decoration:none">📞</a>
+                <button type="button" class="action-btn delete" data-enq-delete="${escapeHtml(enq._id)}" title="Delete">🗑️</button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      if (pagEl) {
+        if (data.totalPages > 1) {
+          pagEl.innerHTML = `
+            <button type="button" class="btn btn-sm btn-outline" data-enq-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>← Prev</button>
+            <span style="font-size:0.85rem;color:var(--gray)">Page ${data.page} of ${data.totalPages}</span>
+            <button type="button" class="btn btn-sm btn-outline" data-enq-page="${page + 1}" ${page >= data.totalPages ? 'disabled' : ''}>Next →</button>
+          `;
+        } else {
+          pagEl.innerHTML = '';
+        }
+      }
+    } catch (err) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:2rem;color:var(--danger)">Could not load enquiries.</td></tr>';
+    }
+  }
+
+  async function updateEnquiryStatus(id, status) {
+    try {
+      const res = await fetch(`/api/enquiry/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ status })
+      });
+      if (handleUnauthorized(res)) return;
+      const data = await res.json();
+      if (data.success) {
+        showToast(`✅ Enquiry marked as ${status}.`);
+        loadNewEnquiriesBadge();
+      } else {
+        showToast('❌ ' + (data.message || 'Could not update status'), 'error');
+      }
+    } catch {
+      showToast('❌ Could not update status.', 'error');
+    }
+  }
+
+  function deleteEnquiry(id) {
+    showConfirmDialog('Delete Enquiry?', 'Permanently delete this enquiry record? This cannot be undone.', 'Yes, Delete', async () => {
+      try {
+        const res = await fetch(`/api/enquiry/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders()
+        });
+        if (handleUnauthorized(res)) return;
+        const data = await res.json();
+        if (data.success) {
+          showToast('🗑️ Enquiry deleted.');
+          await loadEnquiries(currentEnqPage);
+        } else {
+          showToast('❌ ' + (data.message || 'Delete failed'), 'error');
+        }
+      } catch {
+        showToast('❌ Could not delete enquiry.', 'error');
+      }
+    });
+  }
+
+  function csvSafeCell(val) {
+    let str = String(val === null || val === undefined ? '' : val);
+    if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+
+  async function exportEnquiriesCsv() {
+    try {
+      const search = (document.getElementById('enqSearchInput')?.value || '').trim();
+      const status = document.getElementById('enqStatusFilter')?.value || '';
+      const params = new URLSearchParams({ export: 'true' });
+      if (search) params.set('search', search);
+      if (status) params.set('status', status);
+
+      const res = await fetch(`/api/enquiry?${params.toString()}`, { headers: getAuthHeaders() });
+      if (handleUnauthorized(res)) return;
+      const data = await res.json();
+      if (!data.success) {
+        showToast('❌ Could not export enquiries.', 'error');
+        return;
+      }
+
+      const headers = ['Date', 'Name', 'Phone', 'Email', 'Interested In', 'Property Title', 'Message', 'Status'];
+      const lines = [headers.map(csvSafeCell).join(',')];
+      (data.data || []).forEach(r => {
+        lines.push([
+          new Date(r.createdAt).toISOString(),
+          r.name,
+          r.phone,
+          r.email || '',
+          r.interestedIn || '',
+          r.propertyTitle || '',
+          r.message || '',
+          r.status || 'New'
+        ].map(csvSafeCell).join(','));
+      });
+
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `swastik-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('✅ Enquiries exported as CSV.');
+    } catch {
+      showToast('❌ Export failed.', 'error');
+    }
   }
 })();

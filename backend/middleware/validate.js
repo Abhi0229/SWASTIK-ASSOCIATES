@@ -78,6 +78,14 @@ const validateEnquiry = [
   body('propertyId')
     .optional({ values: 'falsy' })
     .isMongoId().withMessage('Invalid property reference'),
+  body('propertyTitle')
+    .optional({ values: 'falsy' })
+    .isString().trim().isLength({ max: 200 }).withMessage('Property title max 200 characters'),
+  handleValidationErrors
+];
+
+const validateEnquiryStatus = [
+  body('status').isIn(['New', 'Contacted', 'Closed']).withMessage('Invalid enquiry status'),
   handleValidationErrors
 ];
 
@@ -157,6 +165,7 @@ module.exports = {
   handleValidationErrors,
   validateLogin,
   validateEnquiry,
+  validateEnquiryStatus,
   validateFeedback,
   validatePropertyCreate: propertyRules(false),
   validatePropertyUpdate: propertyRules(true),
