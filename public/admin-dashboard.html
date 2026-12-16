@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
   <title>Admin Dashboard — Swastik Associates</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231B2A4A'/><path fill='%23C9A84C' d='M 40,5 L 60,5 L 85,5 Q 95,5 95,15 L 95,19 Q 95,25 89,25 L 67,25 Q 60,25 60,32 L 60,34 Q 60,40 66,40 L 95,40 L 95,85 Q 95,95 85,95 L 81,95 Q 75,95 75,89 L 75,67 Q 75,60 68,60 L 66,60 Q 60,60 60,66 L 60,89 Q 60,95 54,95 L 15,95 Q 5,95 5,85 L 5,81 Q 5,75 11,75 L 33,75 Q 40,75 40,68 L 40,66 Q 40,60 34,60 L 11,60 Q 5,60 5,54 L 5,15 Q 5,5 15,5 L 19,5 Q 25,5 25,11 L 25,33 Q 25,40 32,40 L 34,40 Q 40,40 40,34 L 40,5 Z'/><circle fill='%23C9A84C' cx='78' cy='33' r='6'/><circle fill='%23C9A84C' cx='68' cy='78' r='6'/><circle fill='%23C9A84C' cx='23' cy='68' r='6'/><circle fill='%23C9A84C' cx='33' cy='23' r='6'/></svg>" />
   <link rel="stylesheet" href="css/style.css" />
@@ -101,34 +102,34 @@
         <form id="addPropertyForm">
           <div class="form-row">
             <div class="form-group">
-              <label>Property Title *</label>
+              <label for="pTitle">Property Title *</label>
               <input type="text" id="pTitle" placeholder="e.g. 3 BHK Apartment in Andheri West" required />
             </div>
             <div class="form-group">
-              <label>Price Label *</label>
+              <label for="pPriceLabel">Price Label *</label>
               <input type="text" id="pPriceLabel" placeholder="e.g. ₹45 Lakh or ₹12,000/month" required />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Price (₹ number only) *</label>
+              <label for="pPrice">Price (₹ number only) *</label>
               <input type="number" id="pPrice" placeholder="e.g. 4500000" required />
             </div>
             <div class="form-group">
-              <label>Area (sq. ft) *</label>
+              <label for="pArea">Area (sq. ft) *</label>
               <input type="number" id="pArea" placeholder="e.g. 950" required />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Locality *</label>
+              <label for="pLocality">Locality *</label>
               <select id="pLocality" required>
                 <option value="">Select Locality</option>
                 <option>Andheri</option><option>Juhu</option><option>Vile Parle</option><option>Santacruz</option><option>Bandra</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Type *</label>
+              <label for="pType">Type *</label>
               <select id="pType" required>
                 <option value="">Select Type</option>
                 <option>Residential</option><option>Commercial</option>
@@ -137,37 +138,37 @@
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Category *</label>
+              <label for="pCategory">Category *</label>
               <select id="pCategory" required>
                 <option value="">Buy or Rent</option>
                 <option>Buy</option><option>Rent</option>
               </select>
             </div>
             <div class="form-group">
-              <label>BHK / Unit Type *</label>
+              <label for="pBhk">BHK / Unit Type *</label>
               <input type="text" id="pBhk" placeholder="e.g. 2 BHK, Office Space, Showroom" required />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Furnishing</label>
+              <label for="pFurnishing">Furnishing</label>
               <select id="pFurnishing">
                 <option>Unfurnished</option><option>Semi-Furnished</option><option>Furnished</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Status</label>
+              <label for="pStatus">Status</label>
               <select id="pStatus">
                 <option>Available</option><option>Sold</option><option>Rented</option>
               </select>
             </div>
           </div>
           <div class="form-group">
-            <label>Description *</label>
+            <label for="pDescription">Description *</label>
             <textarea id="pDescription" rows="4" placeholder="Describe the property in detail…" required></textarea>
           </div>
           <div class="form-group">
-            <label>Property Images</label>
+            <label for="pImagesInput">Property Images</label>
             <div class="upload-zone" id="pUploadZone">
               <span style="font-size:2.5rem">📸</span>
               <p style="margin:0.5rem 0 0;font-weight:600;color:var(--navy)">Click to upload images</p>
@@ -178,11 +179,11 @@
             <div id="pUploadProgress" class="upload-progress-list"></div>
           </div>
           <div class="form-group">
-            <label>Amenities (comma-separated)</label>
+            <label for="pAmenities">Amenities (comma-separated)</label>
             <input type="text" id="pAmenities" placeholder="Lift, Security, Power Backup, Gym, Swimming Pool" />
           </div>
           <div class="form-group">
-            <label>MahaRERA Project Reg. No. (optional)</label>
+            <label for="pReraProjectNumber">MahaRERA Project Reg. No. (optional)</label>
             <input type="text" id="pReraProjectNumber" placeholder="e.g. P51800012345" maxlength="100" />
           </div>
           <div style="display:flex;gap:2rem;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap">
@@ -350,20 +351,20 @@
           <form id="aboutForm">
             <div class="form-row">
               <div class="form-group">
-                <label>Full Name *</label>
+                <label for="aName">Full Name *</label>
                 <input type="text" id="aName" placeholder="Mahendra Yadav" required />
               </div>
               <div class="form-group">
-                <label>Tag / Badge</label>
-                <input type="text" id="aTag" placeholder="🕉 Senior Property Expert" />
+                <label for="aTag">Tag / Badge</label>
+                <input type="text" id="aTag" placeholder="Property Consultant" />
               </div>
             </div>
             <div class="form-group">
-              <label>Role / Designation *</label>
-              <input type="text" id="aRole" placeholder="Senior Property Agent & Consultant, Mumbai" required />
+              <label for="aRole">Role / Designation *</label>
+              <input type="text" id="aRole" placeholder="Property Agent & Consultant, Mumbai" required />
             </div>
             <div class="form-group">
-              <label>Biography / About Content *</label>
+              <label for="aBio">Biography / About Content *</label>
               <textarea id="aBio" rows="10" placeholder="Write a detailed biography or about section here. You can use line breaks to separate paragraphs..." required></textarea>
               <p style="font-size:0.75rem;color:var(--gray);margin-top:0.3rem">Describe Mahendra's experience, Swastik Associates' mission, and your core service areas.</p>
             </div>
@@ -389,28 +390,27 @@
         <form id="settingsForm">
           <div class="form-row">
             <div class="form-group">
-              <label>🏠 Properties Listed</label>
+              <label for="sPropertiesListed">🏠 Properties Listed</label>
               <input type="number" id="sPropertiesListed" placeholder="500" min="0" required />
             </div>
             <div class="form-group">
-              <label>📅 Years Experience</label>
+              <label for="sYearsExperience">📅 Years Experience</label>
               <input type="number" id="sYearsExperience" placeholder="15" min="0" required />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>😊 Happy Clients</label>
+              <label for="sHappyClients">😊 Happy Clients</label>
               <input type="number" id="sHappyClients" placeholder="1000" min="0" required />
             </div>
-          <div class="form-row">
             <div class="form-group">
-              <label>📍 Prime Localities</label>
+              <label for="sPrimeLocalities">📍 Prime Localities</label>
               <input type="number" id="sPrimeLocalities" placeholder="5" min="0" required />
             </div>
-            <div class="form-group">
-              <label>🏛️ MahaRERA Agent Reg. No.</label>
-              <input type="text" id="sReraAgentNumber" placeholder="e.g. A51800012345" maxlength="100" />
-            </div>
+          </div>
+          <div class="form-group">
+            <label for="sReraAgentNumber">🏛️ MahaRERA Agent Reg. No.</label>
+            <input type="text" id="sReraAgentNumber" placeholder="e.g. A51800012345" maxlength="100" />
           </div>
           <button type="submit" class="btn btn-gold" id="saveSettingsBtn">💾 Save Settings</button>
         </form>
@@ -431,45 +431,45 @@
       <form id="editPropertyForm">
         <input type="hidden" id="ePropId" />
         <div class="form-row">
-          <div class="form-group"><label>Title *</label><input type="text" id="eTitle" required /></div>
-          <div class="form-group"><label>Price Label *</label><input type="text" id="ePriceLabel" required /></div>
+          <div class="form-group"><label for="eTitle">Title *</label><input type="text" id="eTitle" required /></div>
+          <div class="form-group"><label for="ePriceLabel">Price Label *</label><input type="text" id="ePriceLabel" required /></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>Price (₹) *</label><input type="number" id="ePrice" required /></div>
-          <div class="form-group"><label>Area (sq.ft) *</label><input type="number" id="eArea" required /></div>
+          <div class="form-group"><label for="ePrice">Price (₹) *</label><input type="number" id="ePrice" required /></div>
+          <div class="form-group"><label for="eArea">Area (sq.ft) *</label><input type="number" id="eArea" required /></div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Locality</label>
+            <label for="eLocality">Locality</label>
             <select id="eLocality">
               <option>Andheri</option><option>Juhu</option><option>Vile Parle</option><option>Santacruz</option><option>Bandra</option>
             </select>
           </div>
           <div class="form-group">
-            <label>Type</label>
+            <label for="eType">Type</label>
             <select id="eType"><option>Residential</option><option>Commercial</option></select>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Category</label>
+            <label for="eCategory">Category</label>
             <select id="eCategory"><option>Buy</option><option>Rent</option></select>
           </div>
           <div class="form-group">
-            <label>Status</label>
+            <label for="eStatus">Status</label>
             <select id="eStatus"><option>Available</option><option>Sold</option><option>Rented</option></select>
           </div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label>BHK / Unit</label><input type="text" id="eBhk" /></div>
+          <div class="form-group"><label for="eBhk">BHK / Unit</label><input type="text" id="eBhk" /></div>
           <div class="form-group">
-            <label>Furnishing</label>
+            <label for="eFurnishing">Furnishing</label>
             <select id="eFurnishing"><option>Unfurnished</option><option>Semi-Furnished</option><option>Furnished</option></select>
           </div>
         </div>
-        <div class="form-group"><label>Description</label><textarea id="eDescription" rows="3"></textarea></div>
+        <div class="form-group"><label for="eDescription">Description</label><textarea id="eDescription" rows="3"></textarea></div>
         <div class="form-group">
-          <label>Current Images</label>
+          <label for="eImagesInput">Current Images</label>
           <div id="eCurrentImages" class="img-preview-grid" style="margin-bottom:0.75rem"></div>
           <div class="upload-zone upload-zone-sm" id="eUploadZone">
             <span style="font-size:1.6rem">➕</span>
@@ -479,8 +479,8 @@
           <div id="eNewImagePreviews" class="img-preview-grid" style="margin-top:0.75rem"></div>
           <div id="eUploadProgress" class="upload-progress-list"></div>
         </div>
-        <div class="form-group"><label>Amenities (comma-separated)</label><input type="text" id="eAmenities" /></div>
-        <div class="form-group"><label>MahaRERA Project Reg. No. (optional)</label><input type="text" id="eReraProjectNumber" placeholder="e.g. P51800012345" maxlength="100" /></div>
+        <div class="form-group"><label for="eAmenities">Amenities (comma-separated)</label><input type="text" id="eAmenities" /></div>
+        <div class="form-group"><label for="eReraProjectNumber">MahaRERA Project Reg. No. (optional)</label><input type="text" id="eReraProjectNumber" placeholder="e.g. P51800012345" maxlength="100" /></div>
         <div style="display:flex;gap:2rem;margin-bottom:1.5rem;flex-wrap:wrap">
           <label class="toggle-switch">
             <input type="checkbox" id="eParking" />

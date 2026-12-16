@@ -142,6 +142,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   const yr = String(new Date().getFullYear());
   document.querySelectorAll('.js-year').forEach(el => { el.textContent = yr; });
 
+  const canonicalEl = document.querySelector('link[rel="canonical"]');
+  if (canonicalEl && !canonicalEl.getAttribute('href')) {
+    canonicalEl.setAttribute('href', window.location.origin + window.location.pathname);
+  }
+
   const footerReraEls = document.querySelectorAll('.js-rera-footer');
   const aboutReraEl = document.getElementById('aboutReraBadge');
   if (footerReraEls.length || aboutReraEl) {
@@ -212,7 +217,7 @@ function renderPropertyCard(p) {
   return `
     <div class="property-card" data-prop-href="${escapeHtml(detailHref)}">
       <div class="card-image">
-        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.title)}" loading="lazy" data-fallback="property" />
+        <img src="${escapeHtml(img)}" alt="${escapeHtml(p.title)}" width="800" height="520" loading="lazy" data-fallback="property" />
         <div class="card-badges">
           ${statusBadge}
           ${typeBadge}

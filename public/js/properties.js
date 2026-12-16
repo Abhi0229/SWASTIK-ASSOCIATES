@@ -1,5 +1,5 @@
 /* ============================================================
-   properties.js — Shared helpers & listings page controller
+   properties.js — Shared helpers & server-paginated listings controller
    ============================================================ */
 
 const SWASTIK_LOCALITIES = ['Andheri', 'Juhu', 'Vile Parle', 'Santacruz', 'Bandra'];
@@ -22,12 +22,12 @@ function formatPrice(price) {
   return '₹' + Number(price).toLocaleString('en-IN') + '/mo';
 }
 
-// Run listings page controller only when on properties.html
 if (document.getElementById('propertiesGrid')) {
-  let allProperties = [];
   let currentSort = 'newest';
-  let freeTextLocality = '';
+  let currentPage = 1;
+  let searchTimer = null;
 
+  const fSearch = document.getElementById('fSearch');
   const fType = document.getElementById('fType');
   const fCategory = document.getElementById('fCategory');
   const fLocality = document.getElementById('fLocality');
@@ -37,22 +37,27 @@ if (document.getElementById('propertiesGrid')) {
   const sortNewest = document.getElementById('sortNewest');
   const sortPriceAsc = document.getElementById('sortPriceAsc');
   const sortPriceDesc = document.getElementById('sortPriceDesc');
+  const paginationEl = document.getElementById('propertiesPagination');
 
   const readURLParams = () => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('category') && fCategory) fCategory.value = params.get('category');
     if (params.get('type') && fType) fType.value = params.get('type');
+    if (params.get('search') && fSearch) fSearch.value = params.get('search');
+
     const rawLoc = params.get('locality');
     if (rawLoc && fLocality) {
       const normalized = normalizeLocality(rawLoc);
       const hasOption = Array.from(fLocality.options).some(o => o.value === normalized);
       if (hasOption) {
         fLocality.value = normalized;
-        freeTextLocality = '';
-      } else {
-        freeTextLocality = rawLoc.trim().toLowerCase();
+      } else if (fSearch && !fSearch.value) {
+        fSearch.value = rawLoc.trim();
       }
     }
+
+    const p = parseInt(params.get('page'), 10);
+    if (Number.isFinite(p) && p > 0) currentPage = p;
   };
 
   const updatePriceLabel = (value) => {
@@ -65,13 +70,12 @@ if (document.getElementById('propertiesGrid')) {
     else label.textContent = '₹' + v.toLocaleString('en-IN');
   };
 
-  const renderGrid = (properties) => {
+  const renderGrid = (properties, hasActiveFilters) => {
     const grid = document.getElementById('propertiesGrid');
     if (!grid) return;
     if (!properties.length) {
-      const hasAny = allProperties.length > 0;
-      grid.innerHTML = hasAny
-        ? `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏠</div><h3>No matching properties found</h3><p>Try adjusting your filters to see more listings.</p><button class="btn btn-gold" id="emptyClearBtn" style="margin-top:1rem">Clear Filters</button></div>`
+      grid.innerHTML = hasActiveFilters
+        ? `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏠</div><h3>No matching properties found</h3><p>Try adjusting your search or filters to see more listings.</p><button type="button" class="btn btn-gold" id="emptyClearBtn" style="margin-top:1rem">Clear Filters</button></div>`
         : `<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">🏠</div><h3>No properties listed yet</h3><p>Check back soon or contact Swastik Associates directly for current availability.</p><a href="contact.html" class="btn btn-gold" style="margin-top:1rem">Contact Us</a></div>`;
       const emptyBtn = document.getElementById('emptyClearBtn');
       if (emptyBtn) emptyBtn.addEventListener('click', clearFilters);
@@ -80,44 +84,71 @@ if (document.getElementById('propertiesGrid')) {
     grid.innerHTML = properties.map(p => renderPropertyCard(p)).join('');
   };
 
-  const applyFilters = () => {
+  const renderPagination = (page, totalPages) => {
+    if (!paginationEl) return;
+    if (totalPages <= 1) {
+      paginationEl.innerHTML = '';
+      return;
+    }
+    paginationEl.innerHTML = `
+      <button type="button" class="btn btn-sm btn-outline" data-page="${page - 1}" ${page <= 1 ? 'disabled' : ''}>← Prev</button>
+      <span style="font-size:0.88rem;color:var(--gray);font-weight:600">Page ${page} of ${totalPages}</span>
+      <button type="button" class="btn btn-sm btn-outline" data-page="${page + 1}" ${page >= totalPages ? 'disabled' : ''}>Next →</button>
+    `;
+  };
+
+  const fetchAndRender = async (page = 1) => {
+    currentPage = page;
+    const search = fSearch ? fSearch.value.trim() : '';
     const type = fType ? fType.value : '';
     const category = fCategory ? fCategory.value : '';
     const locality = fLocality ? fLocality.value : '';
     const maxPrice = fPrice ? parseInt(fPrice.value, 10) : 50000000;
 
-    let filtered = allProperties.filter(p => {
-      if (type && p.type !== type) return false;
-      if (category && p.category !== category) return false;
-      if (locality) {
-        if (p.locality !== locality) return false;
-      } else if (freeTextLocality) {
-        const hay = `${p.locality || ''} ${p.title || ''}`.toLowerCase();
-        if (!hay.includes(freeTextLocality)) return false;
-      }
-      if (p.price > maxPrice) return false;
-      return true;
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: '12',
+      sort: currentSort
     });
+    if (search) params.set('search', search);
+    if (type) params.set('type', type);
+    if (category) params.set('category', category);
+    if (locality) params.set('locality', locality);
+    if (maxPrice < 50000000) params.set('maxPrice', String(maxPrice));
 
-    if (currentSort === 'price-asc') filtered.sort((a, b) => a.price - b.price);
-    if (currentSort === 'price-desc') filtered.sort((a, b) => b.price - a.price);
-
-    renderGrid(filtered);
     const countEl = document.getElementById('resultCount');
-    if (countEl) {
-      countEl.textContent = `Showing ${filtered.length} propert${filtered.length === 1 ? 'y' : 'ies'}`;
+    if (countEl) countEl.textContent = 'Loading properties…';
+
+    try {
+      const res = await fetch(`/api/properties?${params.toString()}`);
+      const data = await res.json();
+      const items = (data.success && Array.isArray(data.data)) ? data.data : [];
+      const total = Number(data.total ?? items.length);
+      const totalPages = Number(data.totalPages || 1);
+      const hasActiveFilters = Boolean(search || type || category || locality || maxPrice < 50000000);
+
+      renderGrid(items, hasActiveFilters);
+      renderPagination(data.page || page, totalPages);
+
+      if (countEl) {
+        countEl.textContent = `Showing ${items.length} of ${total} propert${total === 1 ? 'y' : 'ies'}`;
+      }
+    } catch (e) {
+      renderGrid([], false);
+      renderPagination(1, 1);
+      if (countEl) countEl.textContent = 'Unable to load properties';
     }
   };
 
   const clearFilters = () => {
+    if (fSearch) fSearch.value = '';
     if (fType) fType.value = '';
     if (fCategory) fCategory.value = '';
     if (fLocality) fLocality.value = '';
     if (fPrice) fPrice.value = 50000000;
     const label = document.getElementById('priceLabel');
     if (label) label.textContent = 'Any Price';
-    freeTextLocality = '';
-    applyFilters();
+    fetchAndRender(1);
   };
 
   const setSort = (sort) => {
@@ -125,26 +156,34 @@ if (document.getElementById('propertiesGrid')) {
     if (sortNewest) sortNewest.classList.toggle('active', sort === 'newest');
     if (sortPriceAsc) sortPriceAsc.classList.toggle('active', sort === 'price-asc');
     if (sortPriceDesc) sortPriceDesc.classList.toggle('active', sort === 'price-desc');
-    applyFilters();
+    fetchAndRender(1);
   };
 
-  document.addEventListener('DOMContentLoaded', async () => {
+  document.addEventListener('DOMContentLoaded', () => {
     readURLParams();
 
+    if (fSearch) {
+      fSearch.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => fetchAndRender(1), 300);
+      });
+    }
     if (fPrice) fPrice.addEventListener('input', (e) => updatePriceLabel(e.target.value));
-    if (applyBtn) applyBtn.addEventListener('click', applyFilters);
+    if (applyBtn) applyBtn.addEventListener('click', () => fetchAndRender(1));
     if (clearBtn) clearBtn.addEventListener('click', clearFilters);
     if (sortNewest) sortNewest.addEventListener('click', () => setSort('newest'));
     if (sortPriceAsc) sortPriceAsc.addEventListener('click', () => setSort('price-asc'));
     if (sortPriceDesc) sortPriceDesc.addEventListener('click', () => setSort('price-desc'));
-
-    try {
-      const res = await fetch('/api/properties');
-      const data = await res.json();
-      allProperties = (data.success && Array.isArray(data.data)) ? data.data : [];
-    } catch (e) {
-      allProperties = [];
+    if (paginationEl) {
+      paginationEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-page]');
+        if (btn && !btn.disabled) {
+          fetchAndRender(Number(btn.dataset.page));
+          window.scrollTo({ top: 220, behavior: 'smooth' });
+        }
+      });
     }
-    applyFilters();
+
+    fetchAndRender(currentPage);
   });
 }

@@ -37,7 +37,11 @@ function buildPropertyPayload(body) {
   return out;
 }
 
-// GET /api/properties
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// GET /api/properties — supports filters, text search, maxPrice, sort, and optional pagination
 router.get('/', async (req, res) => {
   try {
     const filter = {};
@@ -46,9 +50,46 @@ router.get('/', async (req, res) => {
     if (req.query.locality) filter.locality = String(req.query.locality);
     if (req.query.featured !== undefined) filter.featured = req.query.featured === 'true';
     if (req.query.status) filter.status = String(req.query.status);
+    if (req.query.excludeId && mongoose.Types.ObjectId.isValid(req.query.excludeId)) {
+      filter._id = { $ne: req.query.excludeId };
+    }
 
-    const properties = await Property.find(filter).sort({ createdAt: -1 });
-    res.json({ success: true, data: properties });
+    const maxPrice = Number(req.query.maxPrice);
+    if (Number.isFinite(maxPrice) && maxPrice > 0 && maxPrice < 50000000) {
+      filter.price = { $lte: maxPrice };
+    }
+
+    if (req.query.search && String(req.query.search).trim()) {
+      const rx = new RegExp(escapeRegex(String(req.query.search).trim()), 'i');
+      filter.$or = [{ title: rx }, { locality: rx }, { description: rx }];
+    }
+
+    let sortObj = { createdAt: -1 };
+    if (req.query.sort === 'price-asc') sortObj = { price: 1, createdAt: -1 };
+    if (req.query.sort === 'price-desc') sortObj = { price: -1, createdAt: -1 };
+
+    const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = hasPagination
+      ? Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 12))
+      : 0;
+    const skip = limit ? (page - 1) * limit : 0;
+
+    let query = Property.find(filter).sort(sortObj);
+    if (limit) query = query.skip(skip).limit(limit);
+
+    const [properties, total] = await Promise.all([
+      query.lean(),
+      Property.countDocuments(filter)
+    ]);
+
+    res.json({
+      success: true,
+      data: properties,
+      total,
+      page,
+      totalPages: limit ? Math.max(1, Math.ceil(total / limit)) : 1
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

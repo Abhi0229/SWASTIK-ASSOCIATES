@@ -6,7 +6,8 @@
     "start": "node backend/server.js",
     "dev": "nodemon backend/server.js",
     "seed": "node backend/seed.js",
-    "hash-password": "node backend/scripts/hash-password.js"
+    "hash-password": "node backend/scripts/hash-password.js",
+    "backup": "node backend/scripts/backup.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

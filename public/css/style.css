@@ -57,6 +57,10 @@ a { text-decoration: none; color: inherit; }
 img { max-width: 100%; display: block; }
 ul { list-style: none; }
 button, input, select, textarea { font-family: 'Inter', sans-serif; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
 
 /* ── Typography ── */
 .text-gold  { color: var(--gold); }
@@ -1823,6 +1827,48 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 6px;
   display: inline-block;
   margin-top: 0.5rem;
+  font-weight: 600;
+}
+
+/* ── Pagination, Map & Share ── */
+.pagination-bar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+  flex-wrap: wrap;
+}
+
+.map-embed-wrap {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--gray-light);
+  box-shadow: var(--shadow-sm);
+  height: 300px;
+}
+
+.map-embed-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.85rem;
+}
+
+.ref-id-pill {
+  font-size: 0.76rem;
+  color: var(--gray);
+  background: var(--gray-50);
+  border: 1px solid var(--gray-light);
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
   font-weight: 600;
 }
 

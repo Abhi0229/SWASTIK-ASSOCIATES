@@ -17,6 +17,7 @@ const connectDB = require('./config/db');
 const { validateSecurityConfig } = require('./middleware/auth');
 const { apiLimiter } = require('./middleware/rateLimit');
 const { PUBLIC_DIR } = require('./config/cloudinary');
+const Property = require('./models/Property');
 
 // Enforce required secrets in production before registering routes
 validateSecurityConfig();
@@ -104,14 +105,50 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'Swastik Associates API is running' });
 });
 
+// Dynamic XML sitemap (includes public pages and Available properties)
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    await connectDB();
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const staticRoutes = [
+      '/',
+      '/properties.html',
+      '/about.html',
+      '/contact.html',
+      '/feedback.html',
+      '/privacy.html',
+      '/disclaimer.html'
+    ];
+
+    const availableProps = await Property.find({ status: 'Available' })
+      .select('_id createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const urls = [
+      ...staticRoutes.map(r => `<url><loc>${baseUrl}${r}</loc><changefreq>weekly</changefreq></url>`),
+      ...availableProps.map(p => {
+        const lastmod = p.createdAt ? new Date(p.createdAt).toISOString().split('T')[0] : '';
+        return `<url><loc>${baseUrl}/property-detail.html?id=${p._id}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<changefreq>weekly</changefreq></url>`;
+      })
+    ];
+
+    res.header('Content-Type', 'application/xml');
+    return res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`);
+  } catch (err) {
+    res.header('Content-Type', 'application/xml');
+    return res.status(500).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+  }
+});
+
 // JSON 404 for unknown API endpoints
 app.use('/api/*', (req, res) => {
   res.status(404).json({ success: false, message: 'API endpoint not found' });
 });
 
-// Catch-all for frontend routes
-app.get('*', (req, res) => {
-  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+// Custom 404 page for unknown frontend routes
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(PUBLIC_DIR, '404.html'));
 });
 
 // Global error handler
