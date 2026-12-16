@@ -43,7 +43,12 @@ router.post('/', publicFormLimiter, (req, res, next) => {
       interestedIn: req.body.interestedIn ? String(req.body.interestedIn).trim() : '',
       propertyId: propId,
       propertyTitle: propTitle,
-      status: 'New'
+      status: 'New',
+      consent: {
+        given: true,
+        at: new Date(),
+        noticeVersion: 'v1'
+      }
     });
     await enquiry.save();
 

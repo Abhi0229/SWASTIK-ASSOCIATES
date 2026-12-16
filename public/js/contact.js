@@ -12,6 +12,12 @@
 
   async function submitContactForm(e) {
     e.preventDefault();
+    const consentEl = document.getElementById('cConsent');
+    if (consentEl && !consentEl.checked) {
+      showToast('⚠️ Please agree to the Privacy Policy before submitting.', 'error');
+      return;
+    }
+
     const btn = document.getElementById('contactSubmitBtn');
     btn.disabled = true;
     btn.textContent = 'Sending…';
@@ -22,6 +28,7 @@
       email: document.getElementById('cEmail').value,
       interestedIn: document.getElementById('cInterest').value,
       message: document.getElementById('cMessage').value,
+      consent: { given: true, noticeVersion: 'v1' },
       website: document.getElementById('cWebsite').value,
       _formLoadedAt: formLoadedAt
     };

@@ -40,7 +40,12 @@ router.post('/', publicFormLimiter, (req, res, next) => {
       clientName: String(req.body.clientName).trim(),
       location: String(req.body.location).trim(),
       message: String(req.body.message).trim(),
-      rating: Number(req.body.rating)
+      rating: Number(req.body.rating),
+      consent: {
+        given: true,
+        at: new Date(),
+        noticeVersion: 'v1'
+      }
     });
     await sendReviewNotification(feedback);
     res.status(201).json({ success: true, data: feedback });

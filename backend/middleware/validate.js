@@ -81,6 +81,9 @@ const validateEnquiry = [
   body('propertyTitle')
     .optional({ values: 'falsy' })
     .isString().trim().isLength({ max: 200 }).withMessage('Property title max 200 characters'),
+  body('consent.given')
+    .custom((val) => val === true || val === 'true')
+    .withMessage('Please agree to the Privacy Policy and give consent before submitting.'),
   handleValidationErrors
 ];
 
@@ -101,6 +104,9 @@ const validateFeedback = [
     .trim().isLength({ min: 1, max: 2000 }).withMessage('Review cannot exceed 2000 characters'),
   body('rating')
     .isInt({ min: 1, max: 5 }).withMessage('Rating must be between 1 and 5'),
+  body('consent.given')
+    .custom((val) => val === true || val === 'true')
+    .withMessage('Please agree to the Privacy Policy and give consent before submitting.'),
   handleValidationErrors
 ];
 

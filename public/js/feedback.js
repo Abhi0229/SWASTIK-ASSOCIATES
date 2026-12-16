@@ -74,11 +74,20 @@
       return;
     }
 
+    const consentEl = document.getElementById('rConsent');
+    if (consentEl && !consentEl.checked) {
+      showToast('⚠️ Please agree to the Privacy Policy before submitting.', 'error');
+      btn.disabled = false;
+      btn.textContent = 'Submit My Review ⭐';
+      return;
+    }
+
     const body = {
       clientName: document.getElementById('rName').value.trim(),
       location:   document.getElementById('rLocation').value.trim(),
       message:    document.getElementById('rMessage').value.trim(),
       rating:     Number(ratingEl.value),
+      consent:    { given: true, noticeVersion: 'v1' },
       website:    document.getElementById('rWebsite').value,
       _formLoadedAt: formLoadedAt
     };

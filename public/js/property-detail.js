@@ -117,6 +117,13 @@
               <label for="enqMessage">Message</label>
               <textarea id="enqMessage" rows="3" maxlength="2000" placeholder="I'm interested in this property…"></textarea>
             </div>
+            <div class="consent-box">
+              <label class="consent-label" for="enqConsent">
+                <input type="checkbox" id="enqConsent" required />
+                <span>I agree to the <a href="privacy.html" target="_blank">Privacy Policy</a> and consent to Swastik Associates contacting me about my enquiry.</span>
+              </label>
+              <p class="consent-notice">We collect your name, phone, optional email, and message solely to respond to your property enquiry.</p>
+            </div>
             <button type="submit" class="btn btn-gold btn-full">Send Enquiry 🚀</button>
           </form>
         </div>
@@ -174,6 +181,12 @@
 
   async function submitEnquiry(e) {
     e.preventDefault();
+    const consentEl = document.getElementById('enqConsent');
+    if (consentEl && !consentEl.checked) {
+      showToast('⚠️ Please agree to the Privacy Policy before submitting.', 'error');
+      return;
+    }
+
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true;
     btn.textContent = 'Sending…';
@@ -188,6 +201,7 @@
       interestedIn: document.getElementById('enqInterest').value,
       message: document.getElementById('enqMessage').value,
       propertyTitle,
+      consent: { given: true, noticeVersion: 'v1' },
       website: document.getElementById('enqWebsite').value,
       _formLoadedAt: formLoadedAt
     };

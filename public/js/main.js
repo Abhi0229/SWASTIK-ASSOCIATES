@@ -126,6 +126,12 @@ const fadeObserver = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.fade-up').forEach(el => fadeObserver.observe(el));
 
+// ── Dynamic Copyright Year ──
+document.addEventListener('DOMContentLoaded', () => {
+  const yr = String(new Date().getFullYear());
+  document.querySelectorAll('.js-year').forEach(el => { el.textContent = yr; });
+});
+
 function observeNewFadeElements() {
   document.querySelectorAll('.fade-up:not(.visible)').forEach(el => fadeObserver.observe(el));
 }
