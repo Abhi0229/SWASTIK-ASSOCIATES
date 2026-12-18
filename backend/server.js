@@ -1,3 +1,6 @@
+if (process.env.NODE_ENV !== 'production') {
+  require('dns').setServers(['8.8.8.8', '1.1.1.1']);
+}
 const path = require('path');
 const fs = require('fs');
 const dotenv = require('dotenv');
@@ -93,12 +96,12 @@ app.use('/api', async (req, res, next) => {
 
 // API Routes
 app.use('/api/properties', require('./routes/properties'));
-app.use('/api/auth',       require('./routes/auth'));
-app.use('/api/settings',   require('./routes/settings'));
-app.use('/api/feedback',   require('./routes/feedback'));
-app.use('/api/about',      require('./routes/about'));
-app.use('/api/upload',     require('./routes/upload'));
-app.use('/api/enquiry',    require('./routes/enquiry'));
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/settings', require('./routes/settings'));
+app.use('/api/feedback', require('./routes/feedback'));
+app.use('/api/about', require('./routes/about'));
+app.use('/api/upload', require('./routes/upload'));
+app.use('/api/enquiry', require('./routes/enquiry'));
 
 // Health check
 app.get('/api/health', (req, res) => {
